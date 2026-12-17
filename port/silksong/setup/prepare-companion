@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+set -euo pipefail
+s=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
+exec python3 "$s/companion/prepare.py" "${SILKSONG_ANDROID_SOURCE:?Set SILKSONG_ANDROID_SOURCE to the pinned SilksongAndroid checkout}" "$1" "$3" --engine-managed "$2" --compiler "${SILKSONG_CSC:-'/mnt/c/Program Files/dotnet/dotnet.exe' 'C:\Program Files\dotnet\sdk\10.0.400\Roslyn\bincore\csc.dll'}" --verify-git

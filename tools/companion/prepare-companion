@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+set -euo pipefail
+: "${SILKSONG_ANDROID_SOURCE:?Path to the pinned SilksongAndroid source checkout}"
+: "${SILKSONG_CSC:?Roslyn command; for example dotnet /path/csc.dll}"
+here=$(cd -- "$(dirname -- "$0")" && pwd)
+if [ "$#" -ne 3 ]; then printf 'Usage: %s GAME_STAGE MATCHING_ENGINE_MANAGED OUTPUT\n' "$0" >&2; exit 64; fi
+exec python3 "$here/managed/prepare.py" --verify-git --engine-managed "$2" --compiler "$SILKSONG_CSC" "$SILKSONG_ANDROID_SOURCE" "$1" "$3"

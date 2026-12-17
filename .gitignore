@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+*.zip
+*.apk
+*.obb
+*.bundle
+*.partial
+*.log
+*.sh.sha256
+.pc-cache/
+artifacts/
+userdata/
+.arm64-prepared-v1/
+.silksong-prepare.lock
+.silksong-prep.*/
+port/silksong/gamedata/*
+!port/silksong/gamedata/PUT_GAME_FILES_HERE.txt

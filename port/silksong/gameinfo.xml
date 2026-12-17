@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<gameList>
+  <game>
+    <path>./Silksong.sh</path>
+    <name>Hollow Knight: Silksong</name>
+    <desc>Experimental BananaOS ARM64 PortMaster port with a lower-screen companion. Uses your own Linux game files.</desc>
+    <releasedate>20250904T000000</releasedate>
+    <developer>Team Cherry</developer>
+    <publisher>Team Cherry</publisher>
+    <genre>Action</genre>
+  </game>
+</gameList>

@@ -1,0 +1,177 @@
+#!/usr/bin/env bash
+# Offline PortMaster Unity game-data preparation and foreground runtime.
+set -euo pipefail
+umask 077
+die() { printf 'PATCH_FAIL_MSG:%s\n' "$*" >&2; exit 1; }
+need() { [ -s "$1" ] && [ -r "$1" ] || die "Missing required file: $1"; }
+exe() { need "$1"; [ -x "$1" ] || die "Not executable: $1"; }
+port=$(cd -- "${SILKSONG_GAMEDIR:-$(dirname -- "${BASH_SOURCE[0]}")/..}" && pwd -P) || die "Invalid port directory."
+data=${SILKSONG_GAMEDATA:-$port/gamedata}
+setup="$port/setup"
+donors=${SILKSONG_DONORS:-$data/donor}
+source_unity=6000.0.50f1-uum-100966-branch1
+unity=6000.0.52f1
+abi=arm64-v8a
+mono=${SILKSONG_MONO_RUNTIME:-$setup/mono64/6000.0}
+installed_player=${SILKSONG_UNITY_PLAYER:-$setup/player}
+installed_mono=${SILKSONG_UNITY_MONO_PLAYER:-$setup/player-mono}
+installer=${SILKSONG_GOG_INSTALLER:-}
+userdata=${SILKSONG_STATE_DIR:-$port/userdata}
+host="$port/bin/ua_host64"
+pmu=${SILKSONG_PMU:-$setup/pmu}
+target="$port/.arm64-prepared-v1"
+cfg="$setup/convert.json"
+ready() {
+  local -a apk=("$target"/Silksong.apk) obb=("$target"/*.obb)
+  [ ! -L "$target" ] && [ -f "$target/.silksong-ready" ] &&
+      grep -Fxq "source_unity=$source_unity" "$target/.silksong-ready" &&
+      grep -Fxq "unity=$unity" "$target/.silksong-ready" &&
+      [ -s "${apk[0]}" ] && [ -s "${obb[0]}" ] &&
+      [ -s "$target/lib/libmain.so" ] && [ -s "$target/lib/libunity.so" ] &&
+      [ -s "$target/lib/libil2cpp.so" ] && [ -s "$target/lib/libmonobdwgc-2.0.so" ] &&
+      [ -s "$target/lib/libMonoPosixHelper.so" ] && [ -s "$target/lib/libmono-native.so" ]
+}
+case "${1:-}" in
+  --run)
+    ready || die "No verified setup; run the port to prepare it first."
+    exe "$host"
+    cd -- "$target"
+    # Runtime / save state paths stay under the port and outside temporary staging.
+    export HOME="$userdata" XDG_CONFIG_HOME="$userdata/config" XDG_DATA_HOME="$userdata/data"
+    export UA_DATA_DIR="$userdata/unity"
+    mkdir -p -- "$HOME" "$XDG_CONFIG_HOME" "$XDG_DATA_HOME"
+    export UA_FPS="${UA_FPS:-10}" UA_SDL_FULLSCREEN="${UA_SDL_FULLSCREEN:-1}"
+    exec "$host" "$target"
+    ;;
+  --prepare|--check) ;;
+  *) die "Usage: silksong-runtime --prepare | --check | --run" ;;
+esac
+exe "$host"
+if ready; then printf '%s\n' "Silksong ARM64 setup is prepared (Unity $unity)."; exit 0; fi
+[ ! -e "$target" ] && [ ! -L "$target" ] || die "Incomplete setup exists at $target; move it aside before retrying."
+[ -n "$installer" ] || [ -d "$data" ] || die "Place the files from your own Steam or GOG Linux copy in $data."
+name='Hollow Knight Silksong_Data'
+source_dir=''
+for candidate in "$data" "$data/$name" "$data"/*/"$name"; do
+  if [ -d "$candidate/Managed" ] && [ -f "$candidate/Managed/Assembly-CSharp.dll" ]; then
+    [ -z "$source_dir" ] || die "More than one Silksong game data folder was found. Keep only the intended copy here."
+    source_dir=$candidate
+  fi
+done
+if [ -z "$installer" ] && [ -z "$source_dir" ]; then
+  for candidate in "$data"/*.sh; do
+    [ -f "$candidate" ] || continue
+    [ -z "$installer" ] || die "More than one .sh installer was found; set SILKSONG_GOG_INSTALLER to the intended GOG Linux file."
+    installer=$candidate
+  done
+fi
+if [ -n "$installer" ]; then
+  command -v python3 >/dev/null || die "GOG .sh extraction requires Python 3 on the preparation PC."
+  input_mb=$(python3 "$setup/import-gog-linux.py" "$installer" --size) || die "Could not read the GOG Linux installer."
+else
+  [ -n "$source_dir" ] || die "Expected $name/Managed/Assembly-CSharp.dll or the owned GOG Linux .sh installer."
+  [ -s "$source_dir/globalgamemanagers" ] || [ -s "$source_dir/data.unity3d" ] || die "Incomplete Silksong game data."
+  [ -d "$source_dir/StreamingAssets" ] || die "Silksong StreamingAssets missing; copy the complete data folder."
+  if [ -n "$(find "$source_dir" ! -type f ! -type d -print -quit)" ]; then
+    die "The game data folder contains a symbolic link or special file. Copy the regular game files instead."
+  fi
+  input_mb=$(du -sm -- "$source_dir" | awk 'NR==1{print $1}')
+fi
+exe "$pmu"
+need "$cfg"
+id="$donors/donor-$unity-il2cpp-arm64.apk"
+managed="$donors/donor-$unity-mono-armv7.apk"
+if [ -d "$installed_player/Variations/il2cpp/Managed" ] && [ -d "$installed_mono/Variations/mono/Managed" ]; then
+  need "$installed_player/player.json"
+  need "$installed_mono/player.json"
+else
+  need "$id"
+  need "$managed"
+  installed_player=''
+fi
+for f in "$mono/libmonobdwgc-2.0.so" "$mono/libMonoPosixHelper.so" "$mono/libmono-native.so" "$mono/libil2cpp.so"; do need "$f"; done
+patcher=${SILKSONG_COMPANION_PREP:-$setup/prepare-companion}
+asmpatch=${SILKSONG_ASMPATCH:-$setup/asmpatch}
+exe "$patcher"
+exe "$asmpatch"
+if [ "$1" = --check ]; then
+   printf '%s\n' "Setup inputs present; launch preparation to inspect version, convert assets and compile the companion."
+   exit 0
+fi
+# Multiple copies are intentionally not silently removed; work only in a fresh
+# private child and commit the completed directory with one same-device rename.
+lock="$port/.silksong-prepare.lock"
+command -v flock >/dev/null || die "flock is required for safe concurrent preparation."
+exec 9>"$lock"
+flock -n 9 || die "A Silksong preparation is already running."
+if ready; then exit 0; fi
+[ ! -e "$target" ] && [ ! -L "$target" ] || die "Incomplete setup exists at $target."
+used=$input_mb
+free=$(df -Pm -- "$port" | awk 'NR==2{print $4}')
+[[ "$used" =~ ^[0-9]+$ && "$free" =~ ^[0-9]+$ ]] || die "Could not verify free storage."
+required=$((used * 3 + 512))
+[ "$free" -ge "$required" ] || die "Need at least ${required} MiB free for offline conversion; ${free} MiB available."
+work=$(mktemp -d -- "$port/.silksong-prep.XXXXXX")
+cleanup() { rm -rf -- "$work"; }
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+stage="$work/input/$name"
+mkdir -p -- "$work/companion" "$work/install/lib"
+if [ -n "$installer" ]; then
+  python3 "$setup/import-gog-linux.py" "$installer" "$stage"
+else
+  mkdir -p -- "$stage"; cp -R -- "$source_dir/." "$stage/"
+fi
+[ -s "$stage/globalgamemanagers" ] || "$pmu" unpack "$stage" --remove
+read -r found _ < <("$pmu" version "$stage") || die "The converter could not read this Unity game."
+[ "$found" = "$source_unity" ] || die "Expected $source_unity game data, found $found."
+bcl_args=()
+if [ -n "$installed_player" ]; then
+  player="$installed_player"
+  mono_managed="$installed_mono/Variations/mono/Managed"
+else
+  player="$work/player"
+  "$pmu" player donor "$unity" "$player" --backend il2cpp --abi "$abi" --managed --apk "$id" --apk "$managed"
+  mono_managed="$player/Variations/il2cpp/Managed"
+  bcl_args=(--donor "$managed")
+fi
+libs="$player/Variations/il2cpp/Release/Libs/$abi"
+for f in libmain.so libunity.so; do need "$libs/$f"; done
+# Legacy source data is paired with the upstream-supported public 6000.0.52f1 player.
+(
+ cd -- "$libs"
+ sha256sum -c "$setup/unity-6000.0.52f1-arm64.sha256"
+) || die "Unity player checksum mismatch. Obtain the exact $unity ARM64 player."
+# Linux already carries Unity's Linux core libraries; never auto-fetch a Windows SDK.
+if [ "${#bcl_args[@]}" -gt 0 ]; then
+  "$pmu" winbcl "$stage" "$work/bcl" --version "$unity" --player "$player" "${bcl_args[@]}"
+fi
+# Build portable companion code against the owner's copied assemblies, never the original.
+"$patcher" "$stage" "$mono_managed" "$work/companion" ||
+    die "Companion compilation failed. See prior output for missing Unity or game symbols."
+need "$work/companion/SilksongDualScreen.dll"
+for metadata in RuntimeInitializeOnLoads.json ScriptingAssemblies.json; do
+  need "$work/companion/$metadata"
+  cp -- "$work/companion/$metadata" "$stage/"
+done
+"$pmu" convert "$stage" --config "$cfg"
+pack_args=(--src "$stage" --pkg "$player" --mono64 --out "$work/android" --name Silksong --package org.bananaos.silksong
+           --swappy off --verify-bundles 2 --pack all --streaming-assets both)
+# Explicit player Data path and normal PortMaster managed fixups.
+printf -v asm_command '%q' "$asmpatch"
+pack_args+=(--asmpatch "$asm_command --only=")
+for bcl in "$work/bcl"/*.dll; do [ -e "$bcl" ] && pack_args+=(--managed-file "$bcl"); done
+for dll in "$work/companion"/*.dll; do pack_args+=(--managed-file "$dll"); done
+"$pmu" android-data "${pack_args[@]}"
+prepared="$work/install"
+cp -a -- "$work/android/zip/." "$prepared/"
+for f in libmain.so libunity.so; do cp -- "$libs/$f" "$prepared/lib/"; done
+for f in libil2cpp.so libmonobdwgc-2.0.so libMonoPosixHelper.so libmono-native.so; do cp -- "$mono/$f" "$prepared/lib/"; done
+need "$prepared/Silksong.apk"
+oc=( "$prepared"/*.obb ); need "${oc[0]}"
+printf 'unity=%s\nsource_unity=%s\n' "$unity" "$source_unity" > "$prepared/.silksong-ready"
+sync
+mv -T -- "$prepared" "$target"
+sync
+printf '%s\n' "Silksong setup is prepared. Files in $data were not changed."

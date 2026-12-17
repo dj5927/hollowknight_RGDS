@@ -1,0 +1,27 @@
+{
+  "version": 4,
+  "name": "silksong.zip",
+  "items": ["Silksong.sh", "silksong"],
+  "items_opt": [],
+  "attr": {
+    "title": "Hollow Knight: Silksong",
+    "porter": ["BananaOS community build"],
+    "desc": "Experimental Linux ARM64 PortMaster launcher and dual-screen companion for RG DS / Plus. Requires your own Silksong Linux files. Not an official Team Cherry or PortMaster release.",
+    "desc_md": null,
+    "inst": "Extract into the ports folder and read silksong/README-KO.md. Supply the full owned Steam or GOG Linux build in silksong/gamedata.",
+    "inst_md": null,
+    "genres": ["action", "adventure", "platformer"],
+    "image": null,
+    "rtr": false,
+    "exp": true,
+    "runtime": [],
+    "store": [
+      {"name": "Steam", "gameurl": "https://store.steampowered.com/app/1030300/Hollow_Knight_Silksong/", "developerurl": "https://www.teamcherry.com.au/"},
+      {"name": "GOG", "gameurl": "https://www.gog.com/game/hollow_knight_silksong", "developerurl": "https://www.teamcherry.com.au/"}
+    ],
+    "availability": "paid",
+    "reqs": [],
+    "arch": ["aarch64"],
+    "min_glibc": "2.38"
+  }
+}
