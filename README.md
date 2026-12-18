@@ -1,5 +1,11 @@
 # 실크송 듀얼 화면 · PortMaster (RG DS / RG DS Plus)
 
+**기기 첫 실행 빌드:** [Steam Linux / GOG Linux 안내](steam/on-device/README-KO.md). 아래 PC 준비 방식과 별개의 ZIP입니다.
+
+**Linux 1.1.33404 (Sea of Sorrow)**: [Steam 전용 안내](steam/README-KO.md) · [Steam 테스트 키트](https://github.com/dj5927/hollowknight_RGDS/releases/tag/v0.2.0-steam-test.1)
+
+아래는 별도 **GOG 1.0.29315** 테스트판 안내입니다.
+
 BananaOS용 비공식 실험 포트입니다. 상단은 게임 화면, 하단은 지도·인벤토리를 목표로 합니다. 게임 데이터, 세이브, Unity 공식 설치기와 독점 실행 라이브러리는 배포에 포함하지 않습니다.
 
 ## 1. PC에서 준비

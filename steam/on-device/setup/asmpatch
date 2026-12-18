@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# PC setup helper using .NET 8 or newer; WSL defaults to the installed Windows SDK.
+set -euo pipefail
+s=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
+dll=${SILKSONG_ASMPATCH_DLL:-$s/pc-asmpatch/asmpatch.dll}
+[ -s "$dll" ] || { echo "Missing compiled asmpatch.dll: $dll" >&2; exit 1; }
+if [ -n "${SILKSONG_DOTNET:-}" ]; then
+  dotnet=$SILKSONG_DOTNET
+elif command -v dotnet >/dev/null; then
+  dotnet=$(command -v dotnet)
+else
+  dotnet='/mnt/c/Program Files/dotnet/dotnet.exe'
+fi
+if [[ "$dotnet" = *.exe ]]; then
+  dll=$(wslpath -w "$dll")
+  args=()
+  for x in "$@"; do
+     if [[ "$x" = /* ]]; then x=$(wslpath -w "$x"); fi
+     args+=("$x")
+  done
+  set -- "${args[@]}"
+fi
+exec "$dotnet" "$dll" "$@"

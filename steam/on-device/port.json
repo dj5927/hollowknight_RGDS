@@ -1,0 +1,46 @@
+{
+  "version": 4,
+  "name": "silksong-steam.zip",
+  "items": [
+    "Silksong Steam.sh",
+    "silksong-steam"
+  ],
+  "items_opt": [],
+  "attr": {
+    "title": "Hollow Knight: Silksong (Sea of Sorrow)",
+    "porter": [
+      "BananaOS community build"
+    ],
+    "desc": "Experimental Linux ARM64 PortMaster launcher and dual-screen companion for RG DS / Plus. Requires your own Silksong Linux files. Not an official Team Cherry or PortMaster release.",
+    "desc_md": null,
+    "inst": "Put one owned GOG Linux 1.1.33404 .sh or Steam Linux Hollow Knight Silksong_Data in silksong-steam/gamedata/. Connect Wi-Fi and start the port for first-run build.",
+    "inst_md": null,
+    "genres": [
+      "action",
+      "adventure",
+      "platformer"
+    ],
+    "image": null,
+    "rtr": false,
+    "exp": true,
+    "runtime": [],
+    "store": [
+      {
+        "name": "Steam",
+        "gameurl": "https://store.steampowered.com/app/1030300/Hollow_Knight_Silksong/",
+        "developerurl": "https://www.teamcherry.com.au/"
+      },
+      {
+        "name": "GOG",
+        "gameurl": "https://www.gog.com/game/hollow_knight_silksong",
+        "developerurl": "https://www.teamcherry.com.au/"
+      }
+    ],
+    "availability": "paid",
+    "reqs": [],
+    "arch": [
+      "aarch64"
+    ],
+    "min_glibc": "2.39"
+  }
+}

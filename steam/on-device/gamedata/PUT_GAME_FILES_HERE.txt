@@ -1,0 +1,2 @@
+Put exactly one legally owned GOG Linux Silksong 1.1.33404 installer (.sh) OR the Steam Linux "Hollow Knight Silksong_Data" folder here.
+The original installer is read as an archive, not run.
