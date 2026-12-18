@@ -5,7 +5,7 @@
 ## 설치 및 첫 실행
 
 1. ZIP 안의 `Hollow Knight.sh`와 `Hollow Knight/`를 SD 카드의 같은 `roms/ports/`에 풉니다.
-2. **소유한 GOG Linux 1.5.12620** 오프라인 설치 원본 `hollow_knight_1_5_12620_89720.sh`를 `roms/ports/Hollow Knight/gamedata/` 안에 그대로 넣습니다. 셸 설치 파일을 직접 실행하거나 이름을 바꿀 필요가 없습니다. Windows판, 다른 GOG 버전, Steam판은 이번 ZIP의 대상이 아닙니다.
+2. **소유한 GOG Linux 1.5.12620** 오프라인 설치 원본 `hollow_knight_1_5_12620_89720.sh`를 `roms/ports/Hollow Knight/gamedata/` 안에 그대로 넣습니다. 셸 설치 파일을 직접 실행하거나 이름을 바꿀 필요가 없습니다. **Steam Linux 1.5.12620(시험 지원)**은 같은 위치에 원본 hollow_knight_Data/ 폴더 전체를 넣으세요. 두 원본 중 하나만 넣습니다. Steam 원본을 사용한 실제 변환 및 실기 구동은 미검증입니다. Windows와 다른 버전은 지원하지 않습니다.
 3. Ports의 **Hollow Knight**를 실행합니다. 첫 실행에 기기에서 데이터를 읽고 변환합니다. 호환되는 PortMaster 진행 화면이 있으면 자동으로 시작하고, 빌드가 성공하면 게임이 이어서 실행됩니다. 그 밖의 PortMaster 버전은 기본 확인 화면(A)이 나타날 수 있습니다. 진행 화면 구성요소가 없으면 설치 로그와 함께 직접 빌드를 진행합니다.
 4. 준비가 끝난 다음부터는 같은 **Hollow Knight** 항목이 다시 빌드하지 않고 게임을 실행합니다.
 
@@ -13,7 +13,7 @@
     ├── Hollow Knight.sh
     └── Hollow Knight/
         ├── gamedata/
-        │   └── hollow_knight_1_5_12620_89720.sh   (구매한 원본)
+        │   └── hollow_knight_1_5_12620_89720.sh 또는 hollow_knight_Data/
         ├── setup/                               (설치 도구)
         ├── userdata/                            (게임 설정·세이브)
         └── .arm64-prepared-v1/                  (기기가 최초 실행 시 생성)

@@ -1,15 +1,17 @@
 # Hollow Knight & Silksong | RG DS
 
-[한국어](README.md) · [Download v0.3.0](https://github.com/dj5927/hollowknight_RGDS/releases/tag/v0.3.0)
+[한국어](README.md) · [Download v0.3.1-test.1](https://github.com/dj5927/hollowknight_RGDS/releases/tag/v0.3.1-test.1) · [Previous v0.3.0](https://github.com/dj5927/hollowknight_RGDS/releases/tag/v0.3.0)
 
 Two standalone PortMaster packages. Game files are not included. Add your own Linux game files and launch from **Ports**. The first launch builds on the handheld and starts the game when ready. Later launches skip the build.
 
 | Game | Required game version | Observed on RG DS |
 | --- | --- | --- |
-| Hollow Knight | **GOG Linux 1.5.12620** | About **55–60 FPS** |
-| Silksong | **Steam Linux 1.1.33404** | **Low to mid 30s FPS** at 416×260 world resolution |
+| Hollow Knight | **GOG Linux 1.5.12620** / **Steam Linux 1.5.12620** (experimental) | About **55–60 FPS** |
+| Silksong | **Steam Linux 1.1.33404** / **GOG Linux 1.1.33404** (experimental) | **Low to mid 30s FPS** at 416×260 world resolution |
 
 Figures are from earlier hardware tests and vary by scene and graphics driver. First-time installation of the final ZIPs has not yet been verified on physical hardware.
+
+**Original Steam Hollow Knight and GOG Silksong files were unavailable. On-device conversion and gameplay on the newly added routes have not been verified.**
 
 ## Installation
 
@@ -22,11 +24,11 @@ roms/ports/
 ├── Hollow Knight.sh
 ├── Hollow Knight/
 │   └── gamedata/
-│       └── hollow_knight_1_5_12620_89720.sh
+│       └── hollow_knight_1_5_12620_89720.sh or hollow_knight_Data/
 ├── silksong.sh
 └── silksong/
     └── gamedata/
-        └── Hollow Knight Silksong_Data/   (copy the entire folder)
+        └── Hollow Knight Silksong_Data/   or the GOG Linux installer .sh
 ```
 
 [Hollow Knight installation guide](ports/hollow-knight/README-EN.md) · [Silksong installation guide](ports/silksong/README-EN.md)

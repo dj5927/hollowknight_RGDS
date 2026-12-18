@@ -15,8 +15,7 @@ abi=arm64-v8a
 mono=${SILKSONG_MONO_RUNTIME:-$setup/mono64/6000.0}
 installed_player=${SILKSONG_UNITY_PLAYER:-$setup/player}
 installed_mono=${SILKSONG_UNITY_MONO_PLAYER:-$setup/player-mono}
-installer=''
-[[ -z ${SILKSONG_GOG_INSTALLER:-} ]] || die "This release requires the Steam Linux data folder."
+installer=${SILKSONG_GOG_INSTALLER:-}
 userdata=${SILKSONG_STATE_DIR:-$port/userdata}
 host="$port/bin/ua_host64"
 pmu=${SILKSONG_PMU:-$setup/pmu}
@@ -52,22 +51,28 @@ esac
 exe "$host"
 if ready; then printf '%s\n' "Silksong ARM64 setup is prepared (Unity $unity)."; exit 0; fi
 [ ! -e "$target" ] && [ ! -L "$target" ] || die "Incomplete setup exists at $target; move it aside before retrying."
-[ -n "$installer" ] || [ -d "$data" ] || die "Place the files from your own Steam Linux copy in $data."
 name='Hollow Knight Silksong_Data'
-source_dir=''
-for candidate in "$data" "$data/$name" "$data"/*/"$name"; do
-  if [ -d "$candidate/Managed" ] && [ -f "$candidate/Managed/Assembly-CSharp.dll" ]; then
-    [ -z "$source_dir" ] || die "More than one Silksong game data folder was found. Keep only the intended copy here."
-    source_dir=$candidate
+[ -d "$data" ] || die "Place your own Steam Linux data folder or GOG Linux installer in $data."
+if [[ -n "$installer" ]]; then
+  [[ -f "$installer" && ! -L "$installer" ]] || die "Invalid GOG Linux installer."
+  input_mb=$(python3 "$setup/import-gog-linux.py" "$installer" --size) ||
+    die "Expected a supported Silksong GOG Linux 1.1.33404 installer."
+else
+  source_dir=''
+  for candidate in "$data" "$data/$name" "$data"/*/"$name"; do
+    if [ -d "$candidate/Managed" ] && [ -f "$candidate/Managed/Assembly-CSharp.dll" ]; then
+      [ -z "$source_dir" ] || die "More than one Silksong game data folder was found. Keep only the intended copy here."
+      source_dir=$candidate
+    fi
+  done
+  [ -n "$source_dir" ] || die "Expected the complete Steam Linux $name folder."
+  [ -s "$source_dir/globalgamemanagers" ] || [ -s "$source_dir/data.unity3d" ] || die "Incomplete Silksong game data."
+  [ -d "$source_dir/StreamingAssets" ] || die "Silksong StreamingAssets missing; copy the complete data folder."
+  if [ -n "$(find "$source_dir" ! -type f ! -type d -print -quit)" ]; then
+    die "The game data folder contains a symbolic link or special file."
   fi
-done
-[ -n "$source_dir" ] || die "Expected the complete Steam Linux $name folder."
-[ -s "$source_dir/globalgamemanagers" ] || [ -s "$source_dir/data.unity3d" ] || die "Incomplete Silksong game data."
-[ -d "$source_dir/StreamingAssets" ] || die "Silksong StreamingAssets missing; copy the complete data folder."
-if [ -n "$(find "$source_dir" ! -type f ! -type d -print -quit)" ]; then
-  die "The game data folder contains a symbolic link or special file."
+  input_mb=$(du -sm -- "$source_dir" | awk 'NR==1{print $1}')
 fi
-input_mb=$(du -sm -- "$source_dir" | awk 'NR==1{print $1}')
 exe "$pmu"
 need "$cfg"
 id="$donors/donor-$unity-il2cpp-arm64.apk"
@@ -124,12 +129,18 @@ mkdir -p -- "$work/companion"
 if [ ! -f "$work/.extracted-room1" ]; then
   # Discard only an uncommitted private copy, never the owned original.
   rm -rf -- "$work/input"
-  printf 'Silksong: copying owned Steam Linux game files\n'
-  mkdir -p -- "$stage"; cp -R -- "$source_dir/." "$stage/"
+  if [[ -n "$installer" ]]; then
+    printf 'Silksong: extracting owned GOG Linux game files\n'
+    python3 "$setup/import-gog-linux.py" "$installer" "$stage" ||
+      die "Could not extract the original GOG Linux installer."
+  else
+    printf 'Silksong: copying owned Steam Linux game files\n'
+    mkdir -p -- "$stage"; cp -R -- "$source_dir/." "$stage/"
+  fi
   [ -s "$stage/globalgamemanagers" ] || "$pmu" unpack "$stage" --remove
   read -r found _ < <("$pmu" version "$stage") || die "The converter could not read this Unity game."
   [ "$found" = "$source_unity" ] || die "Expected $source_unity game data, found $found."
-  grep -aq "1\.1\.33404" "$stage/globalgamemanagers" || die "Use Steam Linux 1.1.33404 (Sea of Sorrow)."
+  grep -aq "1\.1\.33404" "$stage/globalgamemanagers" || die "Use Steam or GOG Linux 1.1.33404 (Sea of Sorrow)."
   mark .extracted-room1
 fi
 bcl_args=()

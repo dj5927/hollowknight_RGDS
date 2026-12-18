@@ -1,2 +1,3 @@
-여기에 소유한 GOG Linux 1.5.12620 설치 원본 하나를 넣으세요.
-Copy the original GOG Linux 1.5.12620 installer hollow_knight_1_5_12620_89720.sh here. Do not execute or rename it.
+GOG Linux 1.5.12620: hollow_knight_1_5_12620_89720.sh
+Steam Linux 1.5.12620 (experimental): copy the entire hollow_knight_Data/ directory.
+Use only one Linux edition. Do not run or rename the GOG installer.

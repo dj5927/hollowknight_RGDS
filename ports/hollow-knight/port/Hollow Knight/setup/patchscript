@@ -16,8 +16,17 @@ for cmd in python3 sha256sum sha512sum flock unzip tar gzip df du awk stat tee; 
  command -v "$cmd" >/dev/null || die "Missing firmware tool: $cmd"
 done
 installer="$port/gamedata/hollow_knight_1_5_12620_89720.sh"
-[[ -f "$installer" && ! -L "$installer" && ! -L "$port/gamedata" ]] ||
- die 'Put the original GOG Linux 1.5.12620 hollow_knight_1_5_12620_89720.sh in Hollow Knight/gamedata/.'
+steam="$port/gamedata/hollow_knight_Data"
+[[ ! -L "$port/gamedata" && ! -L "$installer" && ! -L "$steam" ]] || die 'Use regular original input files, not symlinks.'
+if [[ -e "$installer" && -e "$steam" ]]; then
+ die 'Put only one edition in gamedata/: the GOG installer or the Steam Linux hollow_knight_Data folder.'
+elif [[ -f "$installer" ]]; then
+ edition=gog
+elif [[ -d "$steam" ]]; then
+ edition=steam
+else
+ die 'Put the GOG Linux 1.5.12620 installer or Steam Linux 1.5.12620 hollow_knight_Data in Hollow Knight/gamedata/.'
+fi
 [[ -d "$port/userdata/hk-live-tabs-v4" && ! -L "$port/userdata" && ! -L "$port/userdata/hk-live-tabs-v4" ]] || die 'Lower-screen companion files missing; extract the whole release ZIP.'
 [[ ! -L "$port/.hk-setup.lock" ]] || die 'Unsafe setup lock.'
 exec 9>"$port/.hk-setup.lock"; flock -n 9 || die 'Another Hollow Knight setup is running.'
@@ -28,7 +37,15 @@ work="$port/.hk-first-run"
 [[ ! -L "$work" ]] || die 'Unsafe first-run cache.'
 mkdir -p -- "$work" "$work/tmp" "$work/downloads"
 [[ ! -L "$work/tmp" && ! -L "$work/downloads" ]] || die 'Unsafe setup cache.'
-inputid=$(stat -c '%s %y' -- "$installer")
+if [[ $edition == steam ]]; then
+ probe=$(python3 "$S/owned_steam.py" "$steam" --probe) || die 'Steam Linux input did not match the expected version and layout.'
+ read -r size steamkey <<< "$probe"
+ [[ $steamkey =~ ^[a-f0-9]{64}$ ]] || die 'Invalid Steam input fingerprint.'
+ inputid="steam:$steamkey"
+else
+ inputid=$(stat -c '%s %y' -- "$installer")
+ size=$(python3 "$S/owned_gog.py" "$installer" --size) || die 'This is not the supported GOG Linux 1.5.12620 installer.'
+fi
 release=$(sha256sum -- "$S/payload.sha256" | awk '{print $1}')
 marker=$(printf '%s\n%s\n' "$inputid" "$release" | sha256sum | awk '{print $1}')
 if [[ -f "$work/.key" ]]; then
@@ -36,12 +53,11 @@ if [[ -f "$work/.key" ]]; then
 else
  printf '%s\n' "$marker" >"$work/.key"
 fi
-size=$(python3 "$S/owned_gog.py" "$installer" --size) || die 'This is not the supported GOG Linux 1.5.12620 installer.'
 free=$(df -Pm -- "$port" | awk 'NR==2{print $4}')
 used=$(du -sm -- "$work" | awk 'NR==1{print $1}')
 [[ $size =~ ^[0-9]+$ && $free =~ ^[0-9]+$ && $used =~ ^[0-9]+$ ]] || die 'Unable to check available space.'
 required=$((size * 2 + 3000))
-((free+used>=required)) || die "Need $required MiB of SD space before setup (after copying the .sh)."
+((free+used>=required)) || die "Need $required MiB of SD space before setup (after copying game files)."
 (cd "$port"; sha256sum -c "$S/payload.sha256" >/dev/null) || die 'Packaged tools or authored companion checksum failed.'
 export TMPDIR="$work/tmp" DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1 DOTNET_PROCESSOR_COUNT=1 DOTNET_gcServer=0 DOTNET_EnableDiagnostics=0
 export DOTNET_CLI_TELEMETRY_OPTOUT=1 PMU_TEXTURE_POOL_MB=0 MALLOC_ARENA_MAX=2
@@ -85,9 +101,13 @@ if [[ ! -f "$work/.player-ready" ]]; then
 fi
 if [[ ! -f "$work/.pack-ready" ]]; then
  if [[ ! -f "$work/.convert-ready" ]]; then
-  step '3/5 Checking and unpacking your GOG game'
+  step "3/5 Staging your game ($edition)"
   rm -rf -- "$stage"
-  python3 "$S/owned_gog.py" "$installer" "$stage"
+  if [[ $edition == steam ]]; then
+   python3 "$S/owned_steam.py" "$steam" "$stage" "$steamkey" || die 'Steam Linux data could not be staged.'
+  else
+   python3 "$S/owned_gog.py" "$installer" "$stage"
+  fi
   ver=$("$pm" version "$stage")
   [[ $ver == '6000.0.61f1 (supported)' ]] || die "Unsupported game Unity version: $ver"
   step '4/5 Converting game assets to GLES3'

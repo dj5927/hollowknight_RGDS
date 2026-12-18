@@ -5,7 +5,7 @@
 ## Installation
 
 1. Extract the ZIP into the SD card's `roms/ports/` directory. Keep `Hollow Knight.sh` next to `Hollow Knight/`.
-2. Copy your purchased **GOG Linux 1.5.12620** offline installer, `hollow_knight_1_5_12620_89720.sh`, into `roms/ports/Hollow Knight/gamedata/`. Do not run or rename it. Windows, Steam and other GOG versions are not supported by this ZIP.
+2. Copy your purchased **GOG Linux 1.5.12620** offline installer, `hollow_knight_1_5_12620_89720.sh`, into `roms/ports/Hollow Knight/gamedata/`. Do not run or rename it. Alternatively, for **experimental Steam Linux 1.5.12620**, copy the entire **hollow_knight_Data/** directory into the same gamedata/ path. Use only one edition. Steam setup was checked with synthetic input only; conversion and gameplay with original Steam files were not tested. Windows files and other game versions are not supported.
 3. Connect to Wi-Fi and launch **Hollow Knight** from **Ports**. Preparation runs on the device and launches the game when done. Older PortMaster versions may ask you to press **A**. If the progress UI is unavailable, preparation still runs and writes a log.
 4. Use the same Ports entry next time. It will skip the build.
 
@@ -14,7 +14,7 @@ roms/ports/
 ├── Hollow Knight.sh
 └── Hollow Knight/
     ├── gamedata/
-    │   └── hollow_knight_1_5_12620_89720.sh
+    │   └── hollow_knight_1_5_12620_89720.sh OR hollow_knight_Data/
     ├── setup/                  (installation tools)
     ├── userdata/               (settings and saves)
     └── .arm64-prepared-v1/      (created on first launch)

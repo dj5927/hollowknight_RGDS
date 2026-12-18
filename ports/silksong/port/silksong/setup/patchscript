@@ -17,12 +17,28 @@ for cmd in python3 curl sha256sum sha512sum flock unzip tar gzip df stat; do
   command -v "$cmd" >/dev/null || die "Missing BananaOS tool: $cmd"
 done
 input="$port/gamedata"
+[[ -d "$input" && ! -L "$input" ]] || die 'Missing or unsafe silksong/gamedata directory.'
 source_dir="$input/Hollow Knight Silksong_Data"
-[[ -d $source_dir && ! -L $source_dir && -s $source_dir/Managed/Assembly-CSharp.dll && -s $source_dir/globalgamemanagers && -s $source_dir/StreamingAssets/aa/catalog.bin ]] ||
-  die 'Put the complete Steam Linux Hollow Knight Silksong_Data folder into silksong/gamedata.'
-grep -aq '1\.1\.33404' "$source_dir/globalgamemanagers" || die 'Expected Steam Linux 1.1.33404.'
-size=$(du -sm -- "$source_dir" | awk 'NR==1{print $1}')
-id=$(stat -c '%n %s %y' -- "$source_dir/Managed/Assembly-CSharp.dll" "$source_dir/globalgamemanagers")
+shopt -s nullglob
+installers=("$input"/*.sh)
+shopt -u nullglob
+installer=''
+if (( ${#installers[@]} )); then
+  (( ${#installers[@]} == 1 )) && [[ ! -e "$source_dir" && ! -L "$source_dir" ]] ||
+    die 'Keep only one game source in gamedata: the Steam Linux data folder OR one GOG Linux installer.'
+  installer=${installers[0]}
+  [[ -f "$installer" && ! -L "$installer" ]] || die 'GOG input must be an original Linux installer file, not a symlink.'
+  step 'Checking your GOG Linux installer'
+  size=$(python3 "$S/import-gog-linux.py" "$installer" --size) || die 'This is not a supported Silksong GOG Linux 1.1.33404 installer.'
+  # The resume key must not reuse partially converted data from another archive.
+  id="gog:$(sha256sum < "$installer")"
+else
+  [[ -d "$source_dir" && ! -L "$source_dir" && -s "$source_dir/Managed/Assembly-CSharp.dll" && -s "$source_dir/globalgamemanagers" && -s "$source_dir/StreamingAssets/aa/catalog.bin" ]] ||
+    die 'Put the complete Steam Linux Hollow Knight Silksong_Data folder OR one GOG Linux installer into silksong/gamedata.'
+  grep -aq '1\.1\.33404' "$source_dir/globalgamemanagers" || die 'Expected Steam Linux 1.1.33404.'
+  size=$(du -sm -- "$source_dir" | awk 'NR==1{print $1}')
+  id=$(stat -c '%n %s %y' -- "$source_dir/Managed/Assembly-CSharp.dll" "$source_dir/globalgamemanagers")
+fi
 [[ -x $S/pmu.arm64 && -x $S/pmu-device ]] || die 'Device converter missing; re-extract this release ZIP.'
 free=$(df -Pm -- "$port" | awk 'NR==2 {print $4}')
 [[ $size =~ ^[0-9]+$ && $free =~ ^[0-9]+$ ]] || die 'Unable to check free space on the card.'
@@ -42,7 +58,7 @@ else
 fi
 used=$(du -sm -- "$work" | awk 'NR==1{print $1}')
 required=$((size * 3 + 1024))
-(( free + used >= required )) || die "Need $required MiB free before setup (after copying the game data folder)."
+(( free + used >= required )) || die "Need $required MiB free before setup (after copying the original game files)."
 step 'Preparing ARM64 tools (1 GB mode)'
 export TMPDIR="$work/tmp" DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1 DOTNET_PROCESSOR_COUNT=1 DOTNET_gcServer=0 DOTNET_EnableDiagnostics=0
 export DOTNET_CLI_TELEMETRY_OPTOUT=1 PMU_TEXTURE_POOL_MB=0 MALLOC_ARENA_MAX=2 RAYON_NUM_THREADS=1
@@ -83,7 +99,11 @@ if [[ ! -f $work/.player-ready ]]; then
   rm -f -- "$work/$unity_file"
 fi
 export SILKSONG_UNITY_PLAYER="$work/player" SILKSONG_UNITY_MONO_PLAYER="$work/player-mono"
-unset SILKSONG_GOG_INSTALLER
+if [[ -n "$installer" ]]; then
+  export SILKSONG_GOG_INSTALLER="$installer"
+else
+  unset SILKSONG_GOG_INSTALLER
+fi
 export SILKSONG_DEVICE_WORK="$work"
 export SILKSONG_CSC_PATH="$work/compiler/tasks/netcore/bincore/csc.dll"
 export SILKSONG_NET_RUNTIME="$work/dotnet/shared/Microsoft.NETCore.App/8.0.34"

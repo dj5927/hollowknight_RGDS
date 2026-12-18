@@ -2,10 +2,10 @@
 
 [한국어](README-KO.md)
 
-**Requires Steam Linux 1.1.33404 (Sea of Sorrow).** See [Team Cherry's version notes](https://www.teamcherry.com.au/blog/sos-patch1). This ZIP does not support Windows/macOS files, Android APKs, GOG installers or other game versions.
+**Requires Steam Linux or GOG Linux 1.1.33404 (Sea of Sorrow).** See [Team Cherry's version notes](https://www.teamcherry.com.au/blog/sos-patch1). This ZIP does not support Windows/macOS files, Android APKs, the older GOG 1.0.29315 release, or other game versions.
 
 1. Extract the ZIP into `roms/ports/` on the SD card. Keep `silksong.sh` next to `silksong/`.
-2. Copy the entire `Hollow Knight Silksong_Data/` directory from your Steam **Linux** installation into `roms/ports/silksong/gamedata/`. Check for `gamedata/Hollow Knight Silksong_Data/Managed/Assembly-CSharp.dll`, and keep `StreamingAssets/` and `globalgamemanagers`.
+2. Copy the entire `Hollow Knight Silksong_Data/` directory from your Steam **Linux** installation into `roms/ports/silksong/gamedata/`. Check for `gamedata/Hollow Knight Silksong_Data/Managed/Assembly-CSharp.dll`, and keep `StreamingAssets/` and `globalgamemanagers`. Alternatively, copy one original **GOG Linux 1.1.33404** offline installer `.sh` into the same `gamedata/` folder. Do not execute or unpack the installer, and supply only one game source. The GOG path has not been tested with an actual 1.1.33404 installer or on a handheld.
 3. Connect to Wi-Fi and launch **Silksong** from **Ports**. The first run builds on the device and starts the game when ready; later runs reuse the prepared files.
 
 Use an up-to-date PortMaster, **LÖVE 11.5**, Python 3 and the standard setup tools. **About 40 GB free is recommended.** First launch downloads the official Unity 6000.0.61f1 ARM64 player and .NET setup tools. Older PortMaster versions may ask you to press **A**. If the progress UI is unavailable, the setup script runs without it. For failures, check the first `PATCH_FAIL_MSG` in `silksong/patchlog.txt`.

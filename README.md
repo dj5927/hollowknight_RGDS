@@ -1,16 +1,18 @@
 # Hollow Knight · Silksong | RG DS
 
-[English](README-EN.md)
+[English](README-EN.md) · [기존 v0.3.0](https://github.com/dj5927/hollowknight_RGDS/releases/tag/v0.3.0)
 
-[**두 게임 다운로드 ↗**](https://github.com/dj5927/hollowknight_RGDS/releases/tag/v0.3.0)
+[**두 게임 다운로드 ↗**](https://github.com/dj5927/hollowknight_RGDS/releases/tag/v0.3.1-test.1)
 게임 파일은 미포함. **원본 게임만 넣고 기기에서 첫 실행**하면 빌드 후 같은 메뉴에서 시작돼요.
 
 | 게임 | 지원 원본 | RG DS 프레임 참고 |
 | --- | --- | --- |
-| Hollow Knight | GOG Linux **1.5.12620** | 기존 실기판 약 **55–60 FPS** |
-| Silksong | Steam Linux **1.1.33404** | 416×260 실기판 **30 FPS 초중반** |
+| Hollow Knight | GOG Linux **1.5.12620** / Steam Linux **1.5.12620** (시험판) | 기존 실기판 약 **55–60 FPS** |
+| Silksong | Steam Linux **1.1.33404** / GOG Linux **1.1.33404** (시험판) | 416×260 실기판 **30 FPS 초중반** |
 
 프레임은 이전 RG DS 실기 관측 기준이며 장면·드라이버에 따라 달라집니다. 최종 ZIP의 실기 첫 설치는 별도 확인 전입니다.
+
+**신규 Steam 할로우 나이트와 GOG 실크송은 원본 파일을 확보하지 못해 실제 변환 및 실기 구동을 검증하지 못했습니다.**
 
 ## 설치
 
@@ -23,11 +25,11 @@ roms/ports/
 ├── Hollow Knight.sh
 ├── Hollow Knight/
 │   └── gamedata/
-│       └── hollow_knight_1_5_12620_89720.sh
+│       └── hollow_knight_1_5_12620_89720.sh 또는 hollow_knight_Data/
 ├── silksong.sh
 └── silksong/
     └── gamedata/
-        └── Hollow Knight Silksong_Data/   ← 폴더 전체
+        └── Hollow Knight Silksong_Data/   또는 GOG Linux 설치 .sh
 ```
 
 [Hollow Knight 상세 설치](ports/hollow-knight/README-KO.md) · [Silksong 상세 설치](ports/silksong/README-KO.md)
