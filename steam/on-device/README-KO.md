@@ -1,32 +1,35 @@
-# 실크송 1.1.33404 · RG DS/Plus 기기 첫 실행 빌드
+# 실크송 4:3 | RG DS / RG DS Plus
 
-**개발 테스트판입니다.** 이번 ZIP으로 기기 빌드나 플레이는 실행하지 않았습니다.
+**silksong-RGDS.zip 하나만 받으면 됩니다.** 게임기 첫 실행 때 빌드하는 테스트판입니다. PC 빌드 키트, 게임 원본, DLC, 완성된 APK·OBB는 들어 있지 않습니다.
 
-1. `Silksong-RGDS-1.1.33404-First-Run.zip`을 풀어 **`Silksong Steam.sh`와 `silksong-steam/`**을 SD 카드의 `roms/ports/`에 함께 복사합니다.
-2. `roms/ports/silksong-steam/gamedata/`에 아래 중 **하나만** 넣습니다.
-   - **GOG:** 본인 소유 **리눅스 1.1.33404 설치 파일 `.sh`** 하나. 설치 파일은 실행하지 않습니다.
-   - **Steam:** 본인 소유 **리눅스 1.1.33404**의 `Hollow Knight Silksong_Data/` 폴더 전체. Steam판에는 GOG식 설치 `.sh`가 없습니다.
-3. Wi-Fi를 연결하고 PortMaster에서 **Silksong Steam**을 처음 실행합니다. 기기에서 공식 Unity와 빌드 도구를 받아 해시를 확인한 뒤 변환합니다. 완료 뒤에는 변환을 건너뜁니다. 별도 PC 빌드나 Android 앱 설치는 하지 않습니다.
-4. 진행/오류는 `silksong-steam/patchlog.txt`에서, 실행 기록은 `silksong-steam/logs/launch.log`에서 확인합니다.
+## 필요한 게임 버전과 복사 위치
 
-```text
-roms/ports/
-├── Silksong Steam.sh
-└── silksong-steam/
-    ├── gamedata/             소유한 GOG 설치 .sh 또는 Steam Linux 데이터
-    ├── setup/                ARM64 변환 도구와 패치 소스
-    ├── bin/                  게임 실행기
-    ├── .arm64-prepared-v1/   첫 실행 때 생성
-    └── userdata/            세이브와 설정 (백업·보존)
-```
+ZIP에서 `Silksong Steam.sh`와 `silksong-steam/`을 SD 카드 `roms/ports/`에 함께 풉니다. 아래 두 가지 중 하나만 넣으세요.
 
-BananaOS RG DS/Plus 전용 테스트 대상입니다. 첫 빌드를 하려면 SD 여유 공간 약 40GB를 권장합니다. 설치 파일이 4GB를 넘으면 FAT32에 복사할 수 없습니다. 별도 포맷을 하기 전에 먼저 백업하고, 기기가 이미 읽을 수 있는 파일시스템을 사용하세요. RG DS Plus 1GB에서는 변환 작업의 스레드를 제한하지만 성공 여부는 아직 확인되지 않았습니다. 기기에서 메모리 부족이 나면 릴리스의 별도 PC 변환 키트를 사용하세요. PC 키트는 Linux 또는 기존 WSL2가 필요하며 Windows 무설치 빌더는 포함되지 않습니다.
+- **Steam Linux용 1.1.33404 (Sea of Sorrow)**: 설치 폴더의 `Hollow Knight Silksong_Data` 폴더 **전체**를 `roms/ports/silksong-steam/gamedata/` 바로 아래에 복사합니다.
+- **GOG Linux용 1.1.33404**: Steam 파일 대신 원본 GOG Linux 설치용 `.sh` 파일 **하나**를 `roms/ports/silksong-steam/gamedata/`에 그대로 복사합니다. 설치 파일을 풀거나 직접 실행하지 마세요.
 
-구판을 유지하려면 다른 폴더에 백업하세요. 먼저 빌드한 Steam판에서 이번 판을 다시 생성하려면 `userdata/`를 보존하고, 기존 `.arm64-prepared-v1` 폴더는 다른 위치에 옮긴 뒤 새로 실행합니다. 실패 후 같은 파일이면 다시 실행할 수 있습니다. 원본을 교체했다면 `.silksong-first-run`도 다른 위치로 옮기고 재시도합니다. GOG 1.0.29315와 Windows/macOS 파일은 이 판에서 지원하지 않습니다.
+    roms/ports/
+      Silksong Steam.sh
+      silksong-steam/
+        gamedata/
+          Hollow Knight Silksong_Data/   ← Steam Linux 폴더 전체
+            Managed/
+            StreamingAssets/
+            globalgamemanagers
+          또는 GOG Linux 1.1.33404 설치 .sh 하나
+        userdata/                        ← 세이브와 설정, 유지
 
-## 테스터
-- 패드, 하단 터치·지도, 종료 후 하단 복귀, 방 이동을 확인해 주세요.
-- Sea of Sorrow 지역 플레이는 미검증입니다. Linecaster와 미끼 2개 이상을 얻었다면 벤치에서 **하단 문장 탭 → Linecaster → 미끼 변경**으로 아이콘과 실제 장착 상태가 바뀌는지 확인해 주세요. 벤치 밖에서 비활성화되는 건 정상입니다. Seafarer 문장의 추가 슬롯이 겹치지 않는지도 확인해 주세요.
-- 문제는 기종·BananaOS 버전·GPU 모드와 `patchlog.txt` 또는 `logs/launch.log`로 알려주세요. 게임 파일과 개인 세이브는 첨부하지 마세요.
+Windows/macOS판, Android APK, 구버전 GOG 1.0.29315는 지원하지 않습니다.
 
-게임·DLC·공식 Unity 플레이어·완성 APK/OBB는 포함하지 않습니다. 홈 런처 메모리 정리 OTA도 포함하지 않습니다.
+## 첫 실행
+
+Wi-Fi 연결 후 포트 메뉴에서 **Silksong Steam**을 실행하세요. 별도 준비 런처는 없습니다. PortMaster 패치 화면과 Love2D 11.5 런타임이 설치되어 있으면 첫 빌드 진행 화면이 나옵니다. 완료 후 **A 한 번** 누르면 같은 실행에서 게임이 이어집니다. 다음 실행부터는 빌드하지 않습니다.
+
+첫 빌드 전 여유 공간 약 40 GB를 권장합니다. 4 GB 초과 GOG 설치 파일은 FAT32에 복사할 수 없습니다. RG DS Plus 1 GB에서 첫 빌드가 끝까지 되는지는 아직 실기 확인되지 않았습니다. 문제가 생기면 `silksong-steam/patchlog.txt`의 마지막 `PATCH_FAIL_MSG`를 확인하세요.
+
+이전 일반 화면판에서 업데이트한다면 게임을 종료하고 `userdata/`를 백업한 뒤, 기존 `silksong-steam/.arm64-prepared-v1/` 폴더를 **삭제하지 말고 다른 곳으로 옮기세요**. 같은 게임 입력의 준비 캐시는 재사용할 수 있습니다.
+
+## 4:3 화면
+
+RG DS(640×480)·Plus(1024×768)의 상단 게임 화면에서 좌우를 자르거나 늘이지 않고 위아래 시야를 넓힙니다. 영상은 강제로 늘이지 않습니다. 하단 화면, 패드, 방 이동 메모리 관리는 그대로입니다. 실험용 프레임 옵션은 넣지 않았습니다.

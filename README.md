@@ -1,3 +1,5 @@
+> **새 4:3판 (RG DS / RG DS Plus):** [silksong-RGDS.zip](https://github.com/dj5927/hollowknight_RGDS/releases/tag/v0.2.1-4x3-test.1) 하나로 게임기에서 첫 빌드. **Steam Linux 1.1.33404 (Sea of Sorrow)**의 `Hollow Knight Silksong_Data/` 폴더 전체 또는 **GOG Linux 1.1.33404** 설치 `.sh`를 `roms/ports/silksong-steam/gamedata/`에 넣으세요. [설치 안내](steam/on-device/README-KO.md).
+
 # 실크송 듀얼 화면 · PortMaster (RG DS / RG DS Plus)
 
 **기기 첫 실행 빌드:** [Steam Linux / GOG Linux 안내](steam/on-device/README-KO.md). 아래 PC 준비 방식과 별개의 ZIP입니다.

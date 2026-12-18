@@ -1,6 +1,6 @@
 {
   "version": 4,
-  "name": "silksong-steam.zip",
+  "name": "silksong-rgds.zip",
   "items": [
     "Silksong Steam.sh",
     "silksong-steam"
@@ -11,9 +11,9 @@
     "porter": [
       "BananaOS community build"
     ],
-    "desc": "Experimental Linux ARM64 PortMaster launcher and dual-screen companion for RG DS / Plus. Requires your own Silksong Linux files. Not an official Team Cherry or PortMaster release.",
+    "desc": "Experimental Linux ARM64 PortMaster port for RG DS / Plus with a native 4:3 gameplay camera and dual-screen companion. Not an official Team Cherry or PortMaster release.",
     "desc_md": null,
-    "inst": "Put one owned GOG Linux 1.1.33404 .sh or Steam Linux Hollow Knight Silksong_Data in silksong-steam/gamedata/. Connect Wi-Fi and start the port for first-run build.",
+    "inst": "Put one owned Steam Linux 1.1.33404 Hollow Knight Silksong_Data folder OR GOG Linux 1.1.33404 installer .sh into silksong-steam/gamedata/. Connect Wi-Fi and start Silksong Steam for the handheld build.",
     "inst_md": null,
     "genres": [
       "action",

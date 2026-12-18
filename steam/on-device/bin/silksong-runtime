@@ -26,6 +26,7 @@ ready() {
   [ ! -L "$target" ] && [ -f "$target/.silksong-ready" ] &&
       grep -Fxq "source_unity=$source_unity" "$target/.silksong-ready" &&
       grep -Fxq "unity=$unity" "$target/.silksong-ready" &&
+    grep -Fxq "camera=4x3-v1" "$target/.silksong-ready" &&
       [ -s "${apk[0]}" ] && { [ -s "${obb[0]}" ] || { grep -Fxq "streaming=loose" "$target/.silksong-ready" && [ -s "$target/Game_Data/StreamingAssets/aa/catalog.bin" ]; }; } &&
       [ -s "$target/lib/libmain.so" ] && [ -s "$target/lib/libunity.so" ] &&
       [ -s "$target/lib/libil2cpp.so" ] && [ -s "$target/lib/libmonobdwgc-2.0.so" ] &&
@@ -191,17 +192,17 @@ printf -v asm_command '%q' "$asmpatch"
 pack_args+=(--asmpatch "$asm_command --only=")
 for bcl in "$work/bcl"/*.dll; do [ -e "$bcl" ] && pack_args+=(--managed-file "$bcl"); done
 for dll in "$work/companion"/*.dll; do pack_args+=(--managed-file "$dll"); done
-if [ ! -f "$work/.patched-room1" ]; then
+if [ ! -f "$work/.patched-camera43-v1" ]; then
   printf 'Silksong: applying stock font, graphics defaults, controller and room memory patches\n'
   "$setup/game-fix" "$stage/Managed" "$work" "$mono_managed" ||
     die "Could not apply the version-specific game and input patches."
-  mark .patched-room1
+  mark .patched-camera43-v1
 fi
-if [ ! -f "$work/.packaged-room1" ]; then
+if [ ! -f "$work/.packaged-camera43-v1" ]; then
   rm -rf -- "$work/android"
   printf 'Silksong: packaging APK and loose streaming files\n'
   "$pmu" android-data "${pack_args[@]}"
-  mark .packaged-room1
+  mark .packaged-camera43-v1
 fi
 # Source and destination are on the same card: publish by rename, not a
 # second multi-gigabyte copy.
@@ -211,7 +212,7 @@ for f in libmain.so libunity.so; do cp -- "$libs/$f" "$prepared/lib/"; done
 for f in libil2cpp.so libmonobdwgc-2.0.so libMonoPosixHelper.so libmono-native.so; do cp -- "$mono/$f" "$prepared/lib/"; done
 need "$prepared/Silksong.apk"
 need "$prepared/Game_Data/StreamingAssets/aa/catalog.bin"
-printf 'unity=%s\nsource_unity=%s\nstreaming=loose\n' "$unity" "$source_unity" > "$prepared/.silksong-ready"
+printf 'unity=%s\nsource_unity=%s\nstreaming=loose\ncamera=4x3-v1\n' "$unity" "$source_unity" > "$prepared/.silksong-ready"
 sync
 mv -T -- "$prepared" "$target"
 sync

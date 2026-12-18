@@ -30,8 +30,18 @@ cp "$d/Unity.InputSystem.original.dll" "$managed/Unity.InputSystem.dll"
 "$dotnet" "$d/StockFontSize.dll" "$d/game-fixed.dll" "$d/stock.dll" "$managed"
 "$dotnet" "$d/PerfOptions.dll" "$d/stock.dll" "$d/perf.dll" "$managed"
 "$dotnet" "$d/PressurePatch.dll" "$d/perf.dll" "$d/pressure.dll" "$managed"
+camera="$s/camera43"
+crypto=()
+for n in System.Security.Cryptography System.Security.Cryptography.Algorithms; do
+ crypto+=("-r:$runtime/$n.dll")
+done
+"$dotnet" "$csc" /nologo /target:exe /nullable:enable /nostdlib+ /optimize+ "/out:$d/Camera43.dll" "${refs[@]}" "${crypto[@]}" "-r:$d/Mono.Cecil.dll" "$camera/"*.cs
+cp "$d/tool.runtimeconfig.json" "$d/Camera43.runtimeconfig.json"
+printf 'Silksong: applying and verifying 4:3 camera\n'
+"$dotnet" "$d/Camera43.dll" "$d/pressure.dll" "$managed" "$d/camera43.dll"
+test -s "$d/camera43.dll"
 mkdir -p "$d/input"
 "$s/asmpatch" --only=inputsystem-android "$managed" "$d/input"
 test -s "$d/input/Unity.InputSystem.dll"
 cp "$d/input/Unity.InputSystem.dll" "$managed/Unity.InputSystem.dll"
-cp "$d/pressure.dll" "$managed/Assembly-CSharp.dll"
+cp "$d/camera43.dll" "$managed/Assembly-CSharp.dll"

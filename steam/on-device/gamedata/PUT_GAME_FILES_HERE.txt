@@ -1,2 +1,3 @@
-Put exactly one legally owned GOG Linux Silksong 1.1.33404 installer (.sh) OR the Steam Linux "Hollow Knight Silksong_Data" folder here.
-The original installer is read as an archive, not run.
+Steam Linux 1.1.33404 (Sea of Sorrow): copy the complete Hollow Knight Silksong_Data folder here.
+OR GOG Linux 1.1.33404: copy one original Linux installer .sh here. Do not run it.
+Do not put both. See ../README-KO.md.
