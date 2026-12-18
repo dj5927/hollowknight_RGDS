@@ -1,0 +1,7 @@
+{
+  "steps": ["shaders", "settings", "textures", "video"],
+  "settings": { "graphics_apis": [11] },
+  "shaders": { "grab_fetch": "always" },
+  "textures": { "scale": 0.50, "sharp_names": "SDF|tmpro|[Ff]ont|[Tt]ext|[Ll]ang", "block": [6, 6], "quality": "fast", "mips": "keep", "threads": 1 },
+  "video": { "mode": "on", "threads": 1 }
+}

@@ -1,0 +1,26 @@
+{
+  "game": {
+    "name": "Hollow Knight",
+    "edition": "GOG Linux",
+    "game_version": "1.5.12620",
+    "installer": "hollow_knight_1_5_12620_89720.sh",
+    "sha256": "79db3f5e33924f9e2348bc15762df36d9376c0154e0369a468b8957c2ddc4dcd"
+  },
+  "downloads": [
+    {
+      "name": "UnitySetup-Android-Support-for-Editor-6000.0.61f1.exe",
+      "url": "https://download.unity3d.com/download_unity/74a0adb02c31/TargetSupportInstaller/UnitySetup-Android-Support-for-Editor-6000.0.61f1.exe",
+      "sha256": "0e8304cea9b7d7c1825f62aca52e40544b145122877ad970c6bc97bb4e29da1a"
+    },
+    {
+      "name": "dotnet-runtime-8.0.34-linux-arm64.tar.gz",
+      "url": "https://builds.dotnet.microsoft.com/dotnet/Runtime/8.0.34/dotnet-runtime-8.0.34-linux-arm64.tar.gz",
+      "sha512": "55a87aaf098481bc73082422a6bbbea0f796347076cfb74c8992685cb75d9a1d334313c9b013d726886086c22be11a234596edc43ecbb5057f585042acbc621d"
+    }
+  ],
+  "upstream": {
+    "portmaster_unity": "https://github.com/wild1walker/portmaster-unity/tree/a2db69fb38917a998b29d8c4ec7058f102514bd1",
+    "portmaster_hollowknight": "https://github.com/wild1walker/portmaster-hollowknight/tree/da4bbd3eddbe2dadce1db5a602d11500519b9d3b",
+    "authored": "r6"
+  }
+}

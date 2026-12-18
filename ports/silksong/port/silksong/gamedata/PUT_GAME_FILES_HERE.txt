@@ -1,0 +1,1 @@
+Steam Linux Silksong 1.1.33404: copy the complete Hollow Knight Silksong_Data directory here. Do not add game files to this project or upload them.

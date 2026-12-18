@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
+set -euo pipefail
+s=$(cd -- "$(dirname -- "$0")" && pwd -P)
+exec python3 - "$s/pc" "$@" <<'PYTHON'
+import json,os,shutil,sys
+from pathlib import Path
+p,game,engine,out=map(Path,sys.argv[1:])
+sys.path.insert(0,str(p))
+from prepare import compile_sources,registration
+out.mkdir(parents=True,exist_ok=True)
+sources=out/'src'
+sources.mkdir(exist_ok=True)
+for f in (p/'src').glob('*.cs'):
+ shutil.copyfile(f,sources/f.name)
+compile_sources([os.environ['SILKSONG_DOTNET'],os.environ['SILKSONG_CSC_PATH']],sources,game/'Managed',engine,out/'SilksongDualScreen.dll')
+for n, rows in registration(game).items():
+ (out/n).write_text(json.dumps(rows,ensure_ascii=False,separators=(',',':')),encoding='utf-8')
+PYTHON

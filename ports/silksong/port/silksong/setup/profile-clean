@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
+# Apply verification-oriented patches to a fresh local copy of owned 1.1.33404.
+set -euo pipefail
+[[ $# == 5 ]] || exit 64
+setup=$(cd -- "$(dirname -- "$0")" && pwd -P)
+input=$1; managed=$2; donor=$3; build=$4; output=$5
+runtime=${SILKSONG_NET_RUNTIME:?}
+dotnet=${SILKSONG_DOTNET:?}
+csc=${SILKSONG_CSC_PATH:?}
+mkdir -p -- "$build"
+cp -- "$setup/pc-asmpatch/Mono.Cecil.dll" "$build/"
+refs=()
+for n in System.Private.CoreLib System.Runtime System.Linq System.Console System.Collections netstandard System.Security.Cryptography System.Security.Cryptography.Algorithms; do
+  refs+=("-r:$runtime/$n.dll")
+done
+printf '%s\n' '{"runtimeOptions":{"tfm":"net8.0","framework":{"name":"Microsoft.NETCore.App","version":"8.0.34"}}}' >"$build/tool.runtimeconfig.json"
+for n in BackgroundSharpPatch NativeWorldPatch NativeWorldGuard InjectDirectBackbuffer LookupPatch; do
+  "$dotnet" "$csc" /nologo /target:exe /nostdlib+ /optimize+ "/out:$build/$n.dll" "${refs[@]}" "-r:$build/Mono.Cecil.dll" "$setup/clean/$n.cs"
+  cp -- "$build/tool.runtimeconfig.json" "$build/$n.runtimeconfig.json"
+done
+game_refs=()
+for n in mscorlib System.Core netstandard UnityEngine.CoreModule; do
+  ref="$managed/$n.dll"; [[ -s $ref ]] || ref="$donor/$n.dll"
+  [[ -s $ref ]] || { printf 'Missing managed reference %s\n' "$n" >&2; exit 65; }
+  game_refs+=("-r:$ref")
+done
+for n in RgdsDirectBackbuffer LookupClean; do
+  "$dotnet" "$csc" /nologo /target:library /nostdlib+ /optimize+ "/out:$build/$n.dll" "${game_refs[@]}" "$setup/clean/$n.cs"
+done
+"$dotnet" "$build/BackgroundSharpPatch.dll" "$input" "$build/background.dll"
+"$dotnet" "$build/NativeWorldPatch.dll" "$build/background.dll" "$build/scale.dll"
+"$dotnet" "$build/NativeWorldGuard.dll" "$build/scale.dll" "$build/guard.dll"
+"$dotnet" "$build/InjectDirectBackbuffer.dll" "$build/guard.dll" "$build/RgdsDirectBackbuffer.dll" "$build/render.dll"
+"$dotnet" "$build/LookupPatch.dll" "$build/render.dll" "$build/LookupClean.dll" "$build/quiet.dll"
+test -s "$build/quiet.dll"
+cp -- "$build/quiet.dll" "$output.tmp"
+mv -f -- "$output.tmp" "$output"

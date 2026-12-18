@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
+set -euo pipefail
+s=$(cd -- "$(dirname -- "$0")" && pwd -P)
+managed=$1
+d="$2/room-patches"; mkdir -p "$d"
+donor=$3
+runtime=${SILKSONG_NET_RUNTIME:?}
+dotnet=${SILKSONG_DOTNET:?}
+csc=${SILKSONG_CSC_PATH:?}
+cp "$s/pc-asmpatch/Mono.Cecil.dll" "$d/"
+refs=()
+for n in System.Private.CoreLib System.Runtime System.Linq System.Console System.Collections netstandard; do
+ refs+=("-r:$runtime/$n.dll")
+done
+printf '%s\n' '{"runtimeOptions":{"tfm":"net8.0","framework":{"name":"Microsoft.NETCore.App","version":"8.0.34"}}}' >"$d/tool.runtimeconfig.json"
+for cs in "$s/pc/GameFix.cs" "$s/pc/patchers/"*.cs; do
+ n=${cs##*/}; n=${n%.cs}
+ "$dotnet" "$csc" /nologo /target:exe /nostdlib+ /optimize+ "/out:$d/$n.dll" "${refs[@]}" "-r:$d/Mono.Cecil.dll" "$cs"
+ cp "$d/tool.runtimeconfig.json" "$d/$n.runtimeconfig.json"
+done
+for n in Assembly-CSharp Unity.InputSystem; do
+ if [[ ! -s $d/$n.original.dll ]]; then
+   cp "$managed/$n.dll" "$d/$n.original.tmp"
+   mv -f -- "$d/$n.original.tmp" "$d/$n.original.dll"
+ fi
+done
+cp "$d/Unity.InputSystem.original.dll" "$managed/Unity.InputSystem.dll"
+"$dotnet" "$d/GameFix.dll" "$d/Assembly-CSharp.original.dll" "$d/game-fixed.dll" "$managed" "$donor"
+"$dotnet" "$d/StockFontSize.dll" "$d/game-fixed.dll" "$d/stock.dll" "$managed"
+"$dotnet" "$d/PerfOptions.dll" "$d/stock.dll" "$d/perf.dll" "$managed"
+camera="$s/camera43"
+crypto=()
+for n in System.Security.Cryptography System.Security.Cryptography.Algorithms; do
+ crypto+=("-r:$runtime/$n.dll")
+done
+"$dotnet" "$csc" /nologo /target:exe /nullable:enable /nostdlib+ /optimize+ "/out:$d/Camera43.dll" "${refs[@]}" "${crypto[@]}" "-r:$d/Mono.Cecil.dll" "$camera/"*.cs
+cp "$d/tool.runtimeconfig.json" "$d/Camera43.runtimeconfig.json"
+printf 'Silksong: applying and verifying 4:3 camera\n'
+"$dotnet" "$d/Camera43.dll" "$d/perf.dll" "$managed" "$d/camera43.dll"
+test -s "$d/camera43.dll"
+mkdir -p "$d/input"
+"$s/asmpatch" --only=inputsystem-android "$managed" "$d/input"
+test -s "$d/input/Unity.InputSystem.dll"
+cp "$d/input/Unity.InputSystem.dll" "$managed/Unity.InputSystem.dll"
+"$s/profile-clean" "$d/camera43.dll" "$managed" "$donor" "$d/profile" "$managed/Assembly-CSharp.dll"

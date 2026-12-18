@@ -1,0 +1,51 @@
+--- a/setup-rs/crates/unityfs/src/bundle.rs
++++ b/setup-rs/crates/unityfs/src/bundle.rs
+@@ -96,7 +96,11 @@
+         let ci_size = r.u32()?;
+         let ui_size = r.u32()?;
+         let flags = r.u32()?;
+-        let old = old_flags(&engine);
++        // Format 8 bundles may deliberately omit the Unity engine stamp.
++        // The zero stamp is not a pre-2020 Unity engine. Retain the modern
++        // encryption rejection (0x400) and normal 0x200 alignment.
++        let stripped_modern = format >= 8 && player == "5.x.x" && engine == "0.0.0";
++        let old = !stripped_modern && old_flags(&engine);
+         if (old && flags & 0x200 != 0) || (!old && flags & 0x400 != 0) {
+             return Err(Error::Unsupported("an encrypted bundle".into()));
+         }
+--- a/setup-rs/crates/unityfs/src/tests.rs
++++ b/setup-rs/crates/unityfs/src/tests.rs
+@@ -1859,3 +1859,33 @@
+     assert!(three.join("data.unity3d").exists() && !three.join(crate::unpack::RESUME).exists());
+     let _ = std::fs::remove_dir_all(&d);
+ }
++
++#[test]
++fn stripped_v8_bundle_is_modern_but_still_rejects_encryption() {
++    let body = serialized_bytes(&[(1, "fixture")]);
++    let old = unity_bundle(&[("CAB-fixture", 4, body.clone())], 0x20000);
++    let old_bundle = Bundle::from_source(mem(old.clone())).unwrap();
++    let ci = old_bundle.header.ci_size as usize;
++    let start = old_bundle.header.data_start as usize - ci;
++    let mut w = Writer::new(true);
++    w.cstr(b"UnityFS");
++    w.u32(8);
++    w.cstr(b"5.x.x");
++    w.cstr(b"0.0.0");
++    let flag_pos = w.len() + 16;
++    let ci_start = (w.len() + 20 + 15) & !15;
++    let data_start = (ci_start + ci + 15) & !15;
++    w.i64((data_start + old.len() - old_bundle.header.data_start as usize) as i64);
++    w.u32(ci as u32);
++    w.u32(old_bundle.header.ui_size);
++    w.u32(0x243);
++    w.buf.resize(ci_start, 0);
++    w.bytes(&old[start..start + ci]);
++    w.buf.resize(data_start, 0);
++    w.bytes(&old[old_bundle.header.data_start as usize..]);
++    let b = Bundle::from_source(mem(w.buf.clone())).unwrap();
++    assert_eq!(b.header.data_start as usize, data_start);
++    assert_eq!(b.node(0).read_vec(0, body.len()).unwrap(), body);
++    w.buf[flag_pos..flag_pos+4].copy_from_slice(&0x643u32.to_be_bytes());
++    assert!(Bundle::from_source(mem(w.buf)).is_err());
++}

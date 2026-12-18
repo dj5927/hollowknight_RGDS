@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
+# Run the installed PortMaster LÖVE patcher using a temporary UI copy.
+# Usage: pm-auto-patcher <controlfolder> <local patch script> <title> <time>
+# Status 78 means the installed UI differs; caller may source stock patcher.
+set -euo pipefail
+[[ $# == 4 ]] || exit 64
+controlfolder=$1
+patch_script=$2
+title=$3
+duration=$4
+assets="$controlfolder/utils/patcher"
+love_script="$controlfolder/runtimes/love_11.5/love.txt"
+[[ -x $patch_script && -f $love_script && -d $assets && -f $assets/main.lua ]] || exit 78
+command -v python3 >/dev/null || exit 78
+work=$(mktemp -d -- "${TMPDIR:-/tmp}/pm-auto-patch.XXXXXXXX")
+helper=''
+cleanup() {
+  if [[ -n $helper ]]; then kill "$helper" 2>/dev/null || :; wait "$helper" 2>/dev/null || :; fi
+  rm -rf -- "$work"
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+python3 - "$assets" "$work/ui" <<'PY' || exit 78
+import pathlib, shutil, sys
+source, dest = map(pathlib.Path, sys.argv[1:])
+if any(p.is_symlink() for p in source.rglob("*")):
+    raise SystemExit(1)
+main = (source / "main.lua").read_text("utf-8")
+pins = [
+    ("\n        showInitialTalkiesDialog()\n", "\n        startPatchThread()\n"),
+    ("\n                    PatchComplete()\n", "\n                    love.event.quit()\n"),
+]
+if not all(main.count(a)==1 for a,b in pins):
+    raise SystemExit(1)
+for before, after in pins:
+    main = main.replace(before, after, 1)
+shutil.copytree(source, dest)
+(dest/"main.lua").write_text(main, encoding="utf-8")
+PY
+quoted=$(python3 -c 'import shlex,sys; print(shlex.quote(sys.argv[1]))' "$patch_script")
+# The installed runtime sets the LÖVE command as argv-style words, matching its own patcher.txt.
+set +u
+source "$love_script"
+set -u
+[[ -n ${LOVE_RUN:-} ]] || exit 78
+if [[ -n ${GPTOKEYB:-} && -n ${LOVE_GPTK:-} ]]; then
+  $GPTOKEYB "$LOVE_GPTK" &
+  helper=$!
+fi
+$LOVE_RUN "$work/ui" -f "$quoted" -g "$title" -t "$duration"

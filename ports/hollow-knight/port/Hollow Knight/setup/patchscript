@@ -1,0 +1,116 @@
+#!/bin/bash
+# SPDX-License-Identifier: MIT
+set -euo pipefail
+umask 077
+S=$(cd -- "$(dirname -- "$0")" && pwd -P)
+port=$(cd -- "$S/.." && pwd -P)
+if [[ -L "$port/patchlog.txt" ]]; then echo 'PATCH_FAIL_MSG:Unsafe setup log.'; exit 1; fi
+exec > >(tee -a "$port/patchlog.txt") 2>&1
+die(){ printf 'PATCH_FAIL_MSG:%s\nPatching process failed!\n' "$*" >&2;exit 1; }
+step(){ printf '\n== Hollow Knight: %s ==\n' "$*"; }
+trap 'rc=$?; printf "PATCH_FAIL_MSG:Hollow Knight setup stopped at line %s (exit %s); see patchlog.txt.\nPatching process failed!\n" "$LINENO" "$rc" >&2; exit "$rc"' ERR
+engine="$port/bin/hk-runtime"
+"$engine" --is-ready >/dev/null 2>&1 && { printf 'Patching process complete!\n';exit 0; }
+[[ $(uname -m) == aarch64 ]] || die 'Requires an ARM64 Linux handheld.'
+for cmd in python3 sha256sum sha512sum flock unzip tar gzip df du awk stat tee; do
+ command -v "$cmd" >/dev/null || die "Missing firmware tool: $cmd"
+done
+installer="$port/gamedata/hollow_knight_1_5_12620_89720.sh"
+[[ -f "$installer" && ! -L "$installer" && ! -L "$port/gamedata" ]] ||
+ die 'Put the original GOG Linux 1.5.12620 hollow_knight_1_5_12620_89720.sh in Hollow Knight/gamedata/.'
+[[ -d "$port/userdata/hk-live-tabs-v4" && ! -L "$port/userdata" && ! -L "$port/userdata/hk-live-tabs-v4" ]] || die 'Lower-screen companion files missing; extract the whole release ZIP.'
+[[ ! -L "$port/.hk-setup.lock" ]] || die 'Unsafe setup lock.'
+exec 9>"$port/.hk-setup.lock"; flock -n 9 || die 'Another Hollow Knight setup is running.'
+"$engine" --is-ready >/dev/null 2>&1 && { printf 'Patching process complete!\n';exit 0; }
+[[ ! -e "$port/.arm64-prepared-v1" && ! -L "$port/.arm64-prepared-v1" ]] ||
+ die 'An incomplete prebuilt folder is present. Keep it as a backup and rename only .arm64-prepared-v1 before retrying.'
+work="$port/.hk-first-run"
+[[ ! -L "$work" ]] || die 'Unsafe first-run cache.'
+mkdir -p -- "$work" "$work/tmp" "$work/downloads"
+[[ ! -L "$work/tmp" && ! -L "$work/downloads" ]] || die 'Unsafe setup cache.'
+inputid=$(stat -c '%s %y' -- "$installer")
+release=$(sha256sum -- "$S/payload.sha256" | awk '{print $1}')
+marker=$(printf '%s\n%s\n' "$inputid" "$release" | sha256sum | awk '{print $1}')
+if [[ -f "$work/.key" ]]; then
+ [[ $(cat -- "$work/.key") == "$marker" ]] || die 'Source/build has changed. Rename only Hollow Knight/.hk-first-run before retrying.'
+else
+ printf '%s\n' "$marker" >"$work/.key"
+fi
+size=$(python3 "$S/owned_gog.py" "$installer" --size) || die 'This is not the supported GOG Linux 1.5.12620 installer.'
+free=$(df -Pm -- "$port" | awk 'NR==2{print $4}')
+used=$(du -sm -- "$work" | awk 'NR==1{print $1}')
+[[ $size =~ ^[0-9]+$ && $free =~ ^[0-9]+$ && $used =~ ^[0-9]+$ ]] || die 'Unable to check available space.'
+required=$((size * 2 + 3000))
+((free+used>=required)) || die "Need $required MiB of SD space before setup (after copying the .sh)."
+(cd "$port"; sha256sum -c "$S/payload.sha256" >/dev/null) || die 'Packaged tools or authored companion checksum failed.'
+export TMPDIR="$work/tmp" DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1 DOTNET_PROCESSOR_COUNT=1 DOTNET_gcServer=0 DOTNET_EnableDiagnostics=0
+export DOTNET_CLI_TELEMETRY_OPTOUT=1 PMU_TEXTURE_POOL_MB=0 MALLOC_ARENA_MAX=2
+export PMHLSLCC="$S/pmhlslcc.arm64" PMU_TPK="$S/lzma.tpk"
+export HK_DOTNET="$work/dotnet/dotnet"
+fetch() {
+ local name=$1 url=$2 sum=$3 tool=$4 out="$work/downloads/$1"
+ [[ ! -L "$out" && ! -L "$out.part" ]] || die 'Unsafe dependency download path.'
+ if [[ -f "$out" ]] && printf '%s  %s\n' "$sum" "$out" | "$tool" -cs; then return; fi
+ local cached="$S/downloads/$name"
+ if [[ -f "$cached" && ! -L "$cached" ]] && printf '%s  %s\n' "$sum" "$cached" | "$tool" -cs; then
+  cp -- "$cached" "$out.part"
+ else
+  command -v curl >/dev/null || die 'Install curl or provide the documented offline dependencies.'
+  printf 'Downloading %s (first run only)\n' "$name"
+  curl --fail --location --silent --show-error --proto '=https' --proto-redir '=https' --connect-timeout 20 --retry 2 -o "$out.part" "$url" ||
+   die "Could not download $name. Check Wi-Fi/date, then relaunch."
+ fi
+ printf '%s  %s\n' "$sum" "$out.part" | "$tool" -cs || die "Checksum mismatch: $name."
+ mv -f -- "$out.part" "$out"
+}
+stage="$work/Hollow Knight_Data"; player="$work/player"; pkg="$work/android"; t="$pkg/zip"
+pm="$S/pmu-device"
+if [[ ! -f "$work/.runtime-ready" ]]; then
+ step '1/5 Preparing the ARM64 patching runtime'
+ fetch dotnet-runtime-8.0.34-linux-arm64.tar.gz https://builds.dotnet.microsoft.com/dotnet/Runtime/8.0.34/dotnet-runtime-8.0.34-linux-arm64.tar.gz 55a87aaf098481bc73082422a6bbbea0f796347076cfb74c8992685cb75d9a1d334313c9b013d726886086c22be11a234596edc43ecbb5057f585042acbc621d sha512sum
+ mkdir -p -- "$work/dotnet"
+ gzip -dc "$work/downloads/dotnet-runtime-8.0.34-linux-arm64.tar.gz" | tar -xf - -C "$work/dotnet"
+ [[ -x "$HK_DOTNET" ]] && "$HK_DOTNET" --list-runtimes | grep -q 'Microsoft.NETCore.App 8.0.34' ||
+  die 'The downloaded .NET runtime did not start.'
+ touch "$work/.runtime-ready"
+fi
+if [[ ! -f "$work/.player-ready" ]]; then
+ step '2/5 Preparing the exact Unity ARM64 player'
+ unity=UnitySetup-Android-Support-for-Editor-6000.0.61f1.exe
+ fetch "$unity" "https://download.unity3d.com/download_unity/74a0adb02c31/TargetSupportInstaller/$unity" 0e8304cea9b7d7c1825f62aca52e40544b145122877ad970c6bc97bb4e29da1a sha256sum
+ rm -rf -- "$player"
+ "$pm" player fetch 6000.0.61f1 "$player" --backend il2cpp --abi arm64-v8a --managed --installer "$work/downloads/$unity"
+ (cd "$player/Variations/il2cpp/Release/Libs/arm64-v8a"; sha256sum -c "$S/engine-player.sha256")
+ touch "$work/.player-ready"
+fi
+if [[ ! -f "$work/.pack-ready" ]]; then
+ if [[ ! -f "$work/.convert-ready" ]]; then
+  step '3/5 Checking and unpacking your GOG game'
+  rm -rf -- "$stage"
+  python3 "$S/owned_gog.py" "$installer" "$stage"
+  ver=$("$pm" version "$stage")
+  [[ $ver == '6000.0.61f1 (supported)' ]] || die "Unsupported game Unity version: $ver"
+  step '4/5 Converting game assets to GLES3'
+  "$pm" convert "$stage" --config "$S/convert.json"
+  touch "$work/.convert-ready"
+ fi
+ step '5/5 Building the local game and four-tab companion'
+ python3 "$S/managed_registration.py" register "$stage"
+ rm -rf -- "$pkg"
+ printf -v patch '%q --with=hk-blur,hk-aspect,hk-pad-letters,hk-render-size,hk-unload,hk-text' "$S/asmpatch"
+ "$pm" android-data --src "$stage" --pkg "$player" --mono64 --out "$pkg" --name HollowKnight --package com.pmunity.hollowknight --swappy off --verify-bundles 2 --pack all --streaming-assets both --asmpatch "$patch" --managed-file "$S/HollowKnightLowerMap.dll"
+ python3 "$S/managed_registration.py" verify "$t" "$S/HollowKnightLowerMap.dll"
+ touch "$work/.pack-ready"
+fi
+step '5/5 Installing the verified local build'
+mkdir -p -- "$t/lib"
+for name in libunity.so libmain.so; do cp -- "$player/Variations/il2cpp/Release/Libs/arm64-v8a/$name" "$t/lib/$name"; done
+for name in libil2cpp.so libmonobdwgc-2.0.so libMonoPosixHelper.so libmono-native.so; do cp -- "$S/mono64/$name" "$t/lib/$name"; done
+(cd "$t/lib"; sha256sum -c "$S/engine-player.sha256")
+actual=$(stat -c %s -- "$t/HollowKnight.apk")
+printf 'hk-setup=1\nunity=6000.0.61f1\ngame_version=1.5.12620\napk_bytes=%s\n' "$actual" >"$t/.hk-ready"
+mv -T -- "$t" "$port/.arm64-prepared-v1"
+"$engine" --is-ready || die 'The local build did not commit correctly.'
+# Delete only owned work generated by this successful setup. Installer/saves are untouched.
+rm -rf -- "$work"
+printf 'Hollow Knight setup complete.\nPatching process complete!\n'

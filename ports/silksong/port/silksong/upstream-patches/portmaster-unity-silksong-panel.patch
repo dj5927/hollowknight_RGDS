@@ -1,0 +1,98 @@
+diff --git a/runtime/docker/arm64/Dockerfile b/runtime/docker/arm64/Dockerfile
+index 86800fa..9dfb144 100644
+--- a/runtime/docker/arm64/Dockerfile
++++ b/runtime/docker/arm64/Dockerfile
+@@ -5,7 +5,7 @@
+ FROM arm64v8/ubuntu:20.04
+ ENV DEBIAN_FRONTEND=noninteractive
+ RUN apt-get update && apt-get install -y --no-install-recommends \
+-      build-essential file zlib1g-dev \
++      build-essential file zlib1g-dev pkg-config libdrm-dev \
+       libsdl2-dev libegl1-mesa-dev libgles2-mesa-dev libegl-mesa0 libgl1-mesa-dri \
+  && rm -rf /var/lib/apt/lists/*
+ WORKDIR /src
+diff --git a/runtime/host/build.sh b/runtime/host/build.sh
+index c397966..dec5f0e 100755
+--- a/runtime/host/build.sh
++++ b/runtime/host/build.sh
+@@ -24,12 +24,12 @@ docker image inspect ua-build-arm64 >/dev/null 2>&1 || docker build --platform l
+ docker run --rm --pull=never --platform linux/arm64 -e STEAM -e NOSTEAM -v "$PWD/..":/w -w /w/host ua-build-arm64 bash -c '
+   set -e
+   O=out/arm64
+-  F="-O2 -g -Wall -I../jni/include -I../jni $NOSTEAM"
++  F="-O2 -g -Wall -I../jni/include -I../jni $NOSTEAM $(pkg-config --cflags libdrm)"
+   OBJS=
+   # hot-arm64.txt: the functions of ours the game threads run most (from UA_PROF recordings), each in its own
+   # section (-ffunction-sections) renamed .text.hot.<name>: the linker puts them together before the rest of .text
+   HOT=; [ -f hot-arm64.txt ] && HOT=$(grep -v "^#" hot-arm64.txt | while read n; do [ -n "$n" ] && printf -- "--rename-section .text.%s=.text.hot.%s " "$n" "$n"; done)
+-  for f in ua_host input pointer osk frames framerate gcbudget uinav monoinvoke jitlog jitwarm guiwarm lockstep monoaot quality glhooks gltexgrad hitches prof threads futex gltrace glfill gltexdump monodump glopt glpersist glstate glarena glpresent glbars glmemo gpuidle glpass glspec glrename glrec glrec_fg glmerge msaafix display display_sdl fbdev gldriver $STEAM plugins plugstubs fmodstub wwise desktopenv mono64 unityhooks fmodasync unitypool unityverts unityjobs unityprefetch nativebeh enginerw unityphys2d unityforeach unityanim unityreverb unitylayers icallcount memledger monoimage glprobe; do gcc $F -ffunction-sections -c $f.c -o $O/$f.o; [ -z "$HOT" ] || objcopy $HOT $O/$f.o; OBJS="$OBJS $O/$f.o"; done
++  for f in ua_host silk_panel input pointer osk frames framerate gcbudget uinav monoinvoke jitlog jitwarm guiwarm lockstep monoaot quality glhooks gltexgrad hitches prof threads futex gltrace glfill gltexdump monodump glopt glpersist glstate glarena glpresent glbars glmemo gpuidle glpass glspec glrename glrec glrec_fg glmerge msaafix display display_sdl fbdev gldriver $STEAM plugins plugstubs fmodstub wwise desktopenv mono64 unityhooks fmodasync unitypool unityverts unityjobs unityprefetch nativebeh enginerw unityphys2d unityforeach unityanim unityreverb unitylayers icallcount memledger monoimage glprobe; do gcc $F -ffunction-sections -c $f.c -o $O/$f.o; [ -z "$HOT" ] || objcopy $HOT $O/$f.o; OBJS="$OBJS $O/$f.o"; done
+   gcc $F -c wwise_tramp.S -o $O/wwise_tramp.o; OBJS="$OBJS $O/wwise_tramp.o"
+   gcc $F -c wwplay.c -o $O/wwplay.o; gcc -O3 -ffast-math -g -w -c wwplay_vorbis.c -o $O/wwplay_vorbis.o; OBJS="$OBJS $O/wwplay.o $O/wwplay_vorbis.o"
+   gcc $F -O3 -c fmplay.c -o $O/fmplay.o; OBJS="$OBJS $O/fmplay.o"
+@@ -46,7 +46,7 @@ docker run --rm --pull=never --platform linux/arm64 -e STEAM -e NOSTEAM -v "$PWD
+       LOADER=$O/hot-libsoloader.a; SHIMS=$O/hot-libandroidshims.a; FJ=$O/hot-libfakejni.a
+     fi
+     g++ -o $O/ua_host $OBJS $LOADER $SHIMS $FJ \
+-      ../media/out/arm64/libuamedia.a -Wl,--dynamic-list=exports.list -lSDL2 -lz -ldl -lpthread -lm -lrt
++      ../media/out/arm64/libuamedia.a -Wl,--dynamic-list=exports.list -lSDL2 -ldrm -lz -ldl -lpthread -lm -lrt
+     cp $O/ua_host $O/ua_host.debug; strip $O/ua_host
+     file $O/ua_host | sed "s|, BuildID[^,]*||"
+   else
+diff --git a/runtime/host/exports.list b/runtime/host/exports.list
+index 406a3c0..9bd6e90 100644
+--- a/runtime/host/exports.list
++++ b/runtime/host/exports.list
+@@ -2,4 +2,8 @@
+    ioctl: fbdev.c's wrapper, which the GLES driver's flips (FBIOPAN_DISPLAY) must reach. */
+ {
+   ioctl;
++  silk_panel_open;
++  silk_panel_frame;
++  silk_panel_poll;
++  silk_panel_close;
+ };
+diff --git a/runtime/host/ua_host.c b/runtime/host/ua_host.c
+index 3994228..9ee6ab7 100644
+--- a/runtime/host/ua_host.c
++++ b/runtime/host/ua_host.c
+@@ -15,6 +15,7 @@
+ #include "../jni/unityplayer.h"
+ void up_media_init(void);                  /* ../jni/up_media.c */
+ #include "input.h"
++#include "silk_panel.h"
+ #include "glrec_fg.h"
+ #include "frames.h"
+ #include "framerate.h"
+@@ -809,13 +810,15 @@ int main(int argc, char **argv)
+     msaafix_set_size(cfg.width, cfg.height);
+     cfg.on_load_library = load_library;
+     cfg.on_quit = on_quit;
++    if (!strcmp(display_backend(), "sdl"))
++        silk_panel_init(display_sdl_window());
+     input_init(cfg.width, cfg.height);
+     frames_init(root, cfg.width, cfg.height);
+     input_set_root(root);
+     fg_set_cache_dir(root);                          // the frame recorder's program verdicts (glrec_fg.c)
+     fprintf(stderr, "[host] starting Unity: apk %s, window %dx%d (%s), API %d\n", apk, cfg.width, cfg.height,
+             display_backend(), cfg.sdk_int);
+-    if (up_start(&cfg) != 0) { fprintf(stderr, "[host] up_start failed\n"); return 1; }
++    if (up_start(&cfg) != 0) { silk_panel_shutdown(); fprintf(stderr, "[host] up_start failed\n"); return 1; }
+     input_started();
+ 
+     // this thread is Android's UI thread
+@@ -823,12 +826,14 @@ int main(int argc, char **argv)
+     {
+         up_poll();
+         input_poll();
++        silk_panel_pump();
+         usleep(4000);
+     }
+     // Unity installed its own crash handler after ours: ours first again for the shutdown (see on_crash)
+     sigaction(SIGSEGV, &sa, NULL); sigaction(SIGBUS, &sa, NULL);
+     up_quit();      // also when the game asked to quit (Application.Quit: nativeRender returned false)
+     up_wait();
++    silk_panel_shutdown();
+     glhooks_progcache_flush(2000);   // (the program cache's queued stores on the card: at most 2 s, the rest dropped: linked and stored on a later launch)
+     glhooks_progcache_report("at the end");
+     glhooks_texgrad_report("at the end");

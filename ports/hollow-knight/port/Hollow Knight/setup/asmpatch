@@ -1,0 +1,5 @@
+#!/bin/bash
+# SPDX-License-Identifier: MIT
+set -eu
+here=$(cd -- "$(dirname -- "$0")" && pwd -P)
+exec "${HK_DOTNET:?}" "$here/asmpatch-bin/asmpatch.dll" "$@"

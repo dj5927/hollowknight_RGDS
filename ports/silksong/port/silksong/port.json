@@ -1,0 +1,41 @@
+{
+  "version": 4,
+  "name": "silksong-rgds.zip",
+  "items": [
+    "silksong.sh",
+    "silksong"
+  ],
+  "items_opt": [],
+  "attr": {
+    "title": "Hollow Knight: Silksong",
+    "porter": [
+      "BananaOS community build"
+    ],
+    "desc": "Community port for owned Silksong Steam Linux 1.1.33404 files. First launch prepares the game on the handheld.",
+    "desc_md": null,
+    "inst": "Copy the complete Linux Hollow Knight Silksong_Data folder to silksong/gamedata. Use the normal Silksong launch entry.",
+    "inst_md": null,
+    "genres": [
+      "action",
+      "adventure",
+      "platformer"
+    ],
+    "image": null,
+    "rtr": false,
+    "exp": true,
+    "runtime": [],
+    "store": [
+      {
+        "name": "Steam",
+        "gameurl": "https://store.steampowered.com/app/1030300/Hollow_Knight_Silksong/",
+        "developerurl": "https://www.teamcherry.com.au/"
+      }
+    ],
+    "availability": "paid",
+    "reqs": [],
+    "arch": [
+      "aarch64"
+    ],
+    "min_glibc": "2.39"
+  }
+}

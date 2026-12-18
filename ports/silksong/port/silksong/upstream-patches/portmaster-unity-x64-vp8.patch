@@ -1,0 +1,21 @@
+--- a/setup-rs/crates/video/build.rs
++++ b/setup-rs/crates/video/build.rs
+@@ -11,8 +11,17 @@
+     println!("cargo:rustc-check-cfg=cfg(no_vpx)");
+     println!("cargo:rerun-if-changed=csrc/vpx_capi.c");
+     println!("cargo:rerun-if-changed=../../vendor/libvpx/SOURCES.txt");
++    println!("cargo:rerun-if-env-changed=PMU_VPX_INCLUDE");
++    println!("cargo:rerun-if-env-changed=PMU_VPX_LIBDIR");
+     if std::env::var("CARGO_CFG_TARGET_ARCH").unwrap() != "aarch64" {
+-        println!("cargo:rustc-cfg=no_vpx");
++        let (Ok(include), Ok(lib)) = (std::env::var("PMU_VPX_INCLUDE"), std::env::var("PMU_VPX_LIBDIR")) else {
++            println!("cargo:rustc-cfg=no_vpx");
++            return;
++        };
++        cc::Build::new().include(include).opt_level(3)
++            .file(root.join("csrc/vpx_capi.c")).compile("pmu_vpx_abi");
++        println!("cargo:rustc-link-search=native={lib}");
++        println!("cargo:rustc-link-lib=static=vpx");
+         return;
+     }
+     let sources =

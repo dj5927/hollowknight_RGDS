@@ -1,0 +1,13 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+"""Limit native conversion threads on RG DS Plus, not the game."""
+import os
+from pathlib import Path
+import sys
+
+binary = str(Path(__file__).resolve().with_name("pmu.arm64"))
+if hasattr(os, "sched_getaffinity"):
+    cores = os.sched_getaffinity(0)
+    if cores:
+        os.sched_setaffinity(0, {min(cores)})
+os.execv(binary, [binary, *sys.argv[1:]])
