@@ -1,5 +1,7 @@
 # Hollow Knight · Silksong | RG DS
 
+[English](README-EN.md)
+
 [**두 게임 다운로드 ↗**](https://github.com/dj5927/hollowknight_RGDS/releases/tag/v0.3.0)
 게임 파일은 미포함. **원본 게임만 넣고 기기에서 첫 실행**하면 빌드 후 같은 메뉴에서 시작돼요.
 

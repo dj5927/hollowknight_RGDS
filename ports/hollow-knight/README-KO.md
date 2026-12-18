@@ -1,5 +1,7 @@
 # Hollow Knight | RG DS / RG DS Plus
 
+[English](README-EN.md)
+
 ## 설치 및 첫 실행
 
 1. ZIP 안의 `Hollow Knight.sh`와 `Hollow Knight/`를 SD 카드의 같은 `roms/ports/`에 풉니다.

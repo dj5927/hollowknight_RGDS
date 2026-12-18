@@ -1,5 +1,7 @@
 # 실크송 | RG DS / RG DS Plus용 커뮤니티 포트
 
+[English](README-EN.md)
+
 **지원 게임: Steam Linux판 Hollow Knight: Silksong 1.1.33404 (Sea of Sorrow).** [Team Cherry 버전 기록](https://www.teamcherry.com.au/blog/sos-patch1). Windows/macOS, Android APK, GOG 설치 파일 및 다른 버전은 이 패키지의 지원 대상이 아닙니다. 게임 데이터, 완성 APK/OBB, Unity Android 플레이어는 ZIP에 포함되지 않습니다.
 
 1. 압축을 SD 카드의 `roms/ports/`에 풀어 `silksong.sh`와 `silksong/`을 나란히 둡니다.
