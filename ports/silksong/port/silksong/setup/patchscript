@@ -68,11 +68,11 @@ export SILKSONG_PMU="$S/pmu-device" SILKSONG_CONVERT_CFG="$S/convert-device.json
 fetch() {
   local name=$1 url=$2 sum=$3 hash=$4 out="$work/$1"
   [[ ! -L $out && ! -L $out.part ]] || die 'Unsafe download cache path.'
-  if [[ ! -f $out ]] || ! printf '%s  %s\n' "$sum" "$out" | "$hash" -cs; then
+  if [[ ! -f $out ]] || ! printf '%s  %s\n' "$sum" "$out" | "$hash" -c - >/dev/null 2>&1; then
     printf 'Downloading %s (first run, Wi-Fi required)\n' "$name"
     curl --fail --location --silent --show-error --proto '=https' --proto-redir '=https' --connect-timeout 20 --retry 2 --output "$out.part" "$url" ||
       die "Could not download $name. Check Wi-Fi and device date, then relaunch."
-    printf '%s  %s\n' "$sum" "$out.part" | "$hash" -cs || die "Checksum mismatch for $name."
+    printf '%s  %s\n' "$sum" "$out.part" | "$hash" -c - >/dev/null 2>&1 || die "Checksum mismatch for $name."
     mv -f -- "$out.part" "$out"
   fi
 }

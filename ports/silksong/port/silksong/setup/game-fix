@@ -37,8 +37,22 @@ done
 "$dotnet" "$csc" /nologo /target:exe /nullable:enable /nostdlib+ /optimize+ "/out:$d/Camera43.dll" "${refs[@]}" "${crypto[@]}" "-r:$d/Mono.Cecil.dll" "$camera/"*.cs
 cp "$d/tool.runtimeconfig.json" "$d/Camera43.runtimeconfig.json"
 printf 'Silksong: applying and verifying 4:3 camera\n'
-"$dotnet" "$d/Camera43.dll" "$d/perf.dll" "$managed" "$d/camera43.dll"
-test -s "$d/camera43.dll"
+# Have the shell open a same-filesystem temporary stream rather than having
+# CoreCLR open the assembly output after verification. Never expose a partial DLL.
+camera_tmp=$(mktemp "$d/.camera43.XXXXXX") || {
+ printf 'Camera43: cannot create a temporary output on the game storage. Check free space and write access.\n' >&2
+ exit 1
+}
+if ! "$dotnet" "$d/Camera43.dll" "$d/perf.dll" "$managed" - >"$camera_tmp" || [[ ! -s $camera_tmp ]]; then
+ rm -f -- "$camera_tmp"
+ printf 'Camera43: output was not committed. Converted assets are preserved for retry.\n' >&2
+ exit 1
+fi
+if ! mv -fT -- "$camera_tmp" "$d/camera43.dll"; then
+ rm -f -- "$camera_tmp"
+ printf 'Camera43: cannot commit verified output. Check game storage.\n' >&2
+ exit 1
+fi
 mkdir -p "$d/input"
 "$s/asmpatch" --only=inputsystem-android "$managed" "$d/input"
 test -s "$d/input/Unity.InputSystem.dll"

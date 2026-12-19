@@ -21,12 +21,28 @@ public static class Program
 
     public static int Main(string[] args)
     {
+        bool binary = args.Length > 2 && args[2] == "-";
+        if (binary) Console.SetOut(Console.Error);
+        try
+        {
+            return Run(args, binary);
+        }
+        catch (Exception e)
+        {
+            // Avoid Exception.ToString(): formatting can itself fail on a minimal handheld runtime.
+            Console.Error.WriteLine($"Camera43 error: {e.GetType().Name}; HRESULT=0x{e.HResult:X8}");
+            return 1;
+        }
+    }
+
+    private static int Run(string[] args, bool binary)
+    {
         if (args.Length == 0 || args[0] is "-h" or "--help")
         {
             Console.WriteLine("usage: patcher <Assembly-CSharp.dll> [managedDir] [outputDll]\n" +
                               "  with managedDir the full verifier runs (resolves every member against the real Unity dlls)\n" +
                               "  without it a reference-free subset runs. '-' as managedDir means none, so the output can be given:\n" +
-                              "    patcher <dll> - <outputDll>. output is written only if verification passes.\n" +
+                              "    patcher <dll> - <outputDll>. Use - for binary stdout; diagnostics go to stderr. Output is written only if verification passes.\n" +
                               "  exit codes: 0 ok, 1 verify failed/error, 3 already patched, 4 not Silksong's dll");
             return 0;
         }
@@ -45,8 +61,19 @@ public static class Program
         switch (r.Reason)
         {
             case "ok":
-                File.WriteAllBytes(output, r.Output!);
-                Console.WriteLine($"output sha256 {r.Sha256}\nwrote {output}");
+                if (r.Output is not { Length: > 0 } bytesOut)
+                    return 1;
+                if (binary)
+                {
+                    using var stream = Console.OpenStandardOutput();
+                    stream.Write(bytesOut, 0, bytesOut.Length);
+                    stream.Flush();
+                }
+                else
+                {
+                    File.WriteAllBytes(output, bytesOut);
+                }
+                Console.WriteLine($"output sha256 {r.Sha256}\nwrote {(binary ? "verified stream" : output)}");
                 return 0;
             case "already_patched": return 3;
             case "not_silksong": return 4;
