@@ -9,8 +9,8 @@ port="$base/Hollow Knight"
 engine="$port/bin/hk-runtime"
 mode=${1:---launch}
 case "$mode" in --launch|--check|--prepare) ;; *) printf 'Usage: %s [--check|--prepare]\n' "${0##*/}" >&2; exit 64 ;; esac
-if [[ ! -d $port ]]; then printf 'Missing silksong/ beside the launcher.\n' >&2; exit 66; fi
-if [[ ! -x $engine ]]; then printf '실크송 ARM64 런타임이 설치되지 않았습니다.\nSilksong ARM64 runtime missing.\n' >&2; exit 69; fi
+if [[ ! -d $port ]]; then printf 'Missing Hollow Knight/ beside the launcher.\n' >&2; exit 66; fi
+if [[ ! -x $engine ]]; then printf '할로우 나이트 ARM64 런타임이 설치되지 않았습니다.\nHollow Knight ARM64 runtime missing.\n' >&2; exit 69; fi
 export SILKSONG_GAMEDIR="$port" SILKSONG_GAMEDATA="$port/gamedata" SILKSONG_STATE_DIR="$port/userdata"
 cd -- "$port" || exit 1
 if [[ $mode = --check ]]; then exec "$engine" --check; fi
@@ -144,8 +144,8 @@ case "$board" in
   *'RG DS'*) export UA_GL_MEMO=${UA_GL_MEMO:-0} SILKSONG_FX_PROFILE=${SILKSONG_FX_PROFILE:-blur} SILKSONG_RUMBLE=${SILKSONG_RUMBLE:-1} ;;
 esac
 if [[ -f $port/userdata/stock-fx ]]; then export SILKSONG_FX_PROFILE=stock; fi
-if [[ -r .arm64-prepared-v1/.silksong-ready ]]; then
-  grep -E '^(unity|source_unity)=[A-Za-z0-9._-]+$' .arm64-prepared-v1/.silksong-ready | sed 's/^/[Hollow Knight] /'
+if [[ -r .arm64-prepared-v1/.hk-ready ]]; then
+  grep -E '^(unity|source_unity)=[A-Za-z0-9._-]+$' .arm64-prepared-v1/.hk-ready | sed 's/^/[Hollow Knight] /'
 fi
 # Keep setup errors and bounded warnings in normal play; profiling is opt-in.
 case $profile in

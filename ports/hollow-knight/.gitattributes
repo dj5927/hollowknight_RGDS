@@ -1,0 +1,2 @@
+# Keep installer checksum files usable after a Windows Git checkout.
+*.sha256 text eol=lf

@@ -5,10 +5,13 @@ port=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
 t="$port/.arm64-prepared-v1"
 data="$port/userdata"
 ready() {
-  [[ -d "$t" && ! -L "$t" && -f "$t/.hk-ready" && ! -L "$t/.hk-ready" &&
-     -s "$t/HollowKnight.apk" && ! -L "$t/HollowKnight.apk" &&
-     -s "$t/android_package.json" && -s "$t/lib/libunity.so" && -s "$t/lib/libil2cpp.so" &&
-     -s "$t/lib/libmonobdwgc-2.0.so" && -x "$port/bin/ua_host64" ]] || return 1
+  local file
+  [[ -d "$t" && ! -L "$t" && -d "$t/lib" && ! -L "$t/lib" &&
+     -f "$t/.hk-ready" && ! -L "$t/.hk-ready" && -x "$port/bin/ua_host64" ]] || return 1
+  for file in HollowKnight.apk android_package.json lib/libmain.so lib/libunity.so lib/libil2cpp.so \
+              lib/libmonobdwgc-2.0.so lib/libMonoPosixHelper.so lib/libmono-native.so; do
+    [[ -f "$t/$file" && -s "$t/$file" && ! -L "$t/$file" ]] || return 1
+  done
   grep -Fxq 'hk-setup=1' "$t/.hk-ready" &&
   grep -Fxq 'game_version=1.5.12620' "$t/.hk-ready" &&
   grep -Fxq 'unity=6000.0.61f1' "$t/.hk-ready" &&
@@ -16,7 +19,7 @@ ready() {
 }
 case "${1:-}" in
   --is-ready) ready ;;
-  --check) ready && printf 'Hollow Knight ARM64 ready: GOG Linux 1.5.12620.\n' ;;
+  --check) ready && printf 'Hollow Knight ARM64 ready: Linux 1.5.12620.\n' ;;
   --prepare) ready || exec /bin/bash "$port/setup/patchscript" ;;
   --run)
     ready

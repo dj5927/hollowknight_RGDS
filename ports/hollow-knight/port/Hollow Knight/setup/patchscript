@@ -8,6 +8,12 @@ if [[ -L "$port/patchlog.txt" ]]; then echo 'PATCH_FAIL_MSG:Unsafe setup log.'; 
 exec > >(tee -a "$port/patchlog.txt") 2>&1
 die(){ printf 'PATCH_FAIL_MSG:%s\nPatching process failed!\n' "$*" >&2;exit 1; }
 step(){ printf '\n== Hollow Knight: %s ==\n' "$*"; }
+# BusyBox treats a Windows CR as part of the filename in a checksum list.
+# Remove only trailing CR characters and retain all expected SHA-256 values.
+verify_manifest() (
+ cd -- "$1" || return
+ LC_ALL=C awk '{ sub(/\r$/, ""); print }' "$2" | sha256sum -c -
+)
 trap 'rc=$?; printf "PATCH_FAIL_MSG:Hollow Knight setup stopped at line %s (exit %s); see patchlog.txt.\nPatching process failed!\n" "$LINENO" "$rc" >&2; exit "$rc"' ERR
 engine="$port/bin/hk-runtime"
 "$engine" --is-ready >/dev/null 2>&1 && { printf 'Patching process complete!\n';exit 0; }
@@ -58,7 +64,7 @@ used=$(du -sm -- "$work" | awk 'NR==1{print $1}')
 [[ $size =~ ^[0-9]+$ && $free =~ ^[0-9]+$ && $used =~ ^[0-9]+$ ]] || die 'Unable to check available space.'
 required=$((size * 2 + 3000))
 ((free+used>=required)) || die "Need $required MiB of SD space before setup (after copying game files)."
-(cd "$port"; sha256sum -c "$S/payload.sha256" >/dev/null) || die 'Packaged tools or authored companion checksum failed.'
+verify_manifest "$port" "$S/payload.sha256" >/dev/null || die 'Packaged tools or authored companion checksum failed.'
 export TMPDIR="$work/tmp" DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1 DOTNET_PROCESSOR_COUNT=1 DOTNET_gcServer=0 DOTNET_EnableDiagnostics=0
 export DOTNET_CLI_TELEMETRY_OPTOUT=1 PMU_TEXTURE_POOL_MB=0 MALLOC_ARENA_MAX=2
 export PMHLSLCC="$S/pmhlslcc.arm64" PMU_TPK="$S/lzma.tpk"
@@ -66,9 +72,9 @@ export HK_DOTNET="$work/dotnet/dotnet"
 fetch() {
  local name=$1 url=$2 sum=$3 tool=$4 out="$work/downloads/$1"
  [[ ! -L "$out" && ! -L "$out.part" ]] || die 'Unsafe dependency download path.'
- if [[ -f "$out" ]] && printf '%s  %s\n' "$sum" "$out" | "$tool" -cs; then return; fi
+ if [[ -f "$out" ]] && printf '%s  %s\n' "$sum" "$out" | "$tool" -c - >/dev/null 2>&1; then return; fi
  local cached="$S/downloads/$name"
- if [[ -f "$cached" && ! -L "$cached" ]] && printf '%s  %s\n' "$sum" "$cached" | "$tool" -cs; then
+ if [[ -f "$cached" && ! -L "$cached" ]] && printf '%s  %s\n' "$sum" "$cached" | "$tool" -c - >/dev/null 2>&1; then
   cp -- "$cached" "$out.part"
  else
   command -v curl >/dev/null || die 'Install curl or provide the documented offline dependencies.'
@@ -76,7 +82,7 @@ fetch() {
   curl --fail --location --silent --show-error --proto '=https' --proto-redir '=https' --connect-timeout 20 --retry 2 -o "$out.part" "$url" ||
    die "Could not download $name. Check Wi-Fi/date, then relaunch."
  fi
- printf '%s  %s\n' "$sum" "$out.part" | "$tool" -cs || die "Checksum mismatch: $name."
+ printf '%s  %s\n' "$sum" "$out.part" | "$tool" -c - >/dev/null 2>&1 || die "Checksum mismatch: $name."
  mv -f -- "$out.part" "$out"
 }
 stage="$work/Hollow Knight_Data"; player="$work/player"; pkg="$work/android"; t="$pkg/zip"
@@ -96,7 +102,7 @@ if [[ ! -f "$work/.player-ready" ]]; then
  fetch "$unity" "https://download.unity3d.com/download_unity/74a0adb02c31/TargetSupportInstaller/$unity" 0e8304cea9b7d7c1825f62aca52e40544b145122877ad970c6bc97bb4e29da1a sha256sum
  rm -rf -- "$player"
  "$pm" player fetch 6000.0.61f1 "$player" --backend il2cpp --abi arm64-v8a --managed --installer "$work/downloads/$unity"
- (cd "$player/Variations/il2cpp/Release/Libs/arm64-v8a"; sha256sum -c "$S/engine-player.sha256")
+ verify_manifest "$player/Variations/il2cpp/Release/Libs/arm64-v8a" "$S/engine-player.sha256"
  touch "$work/.player-ready"
 fi
 if [[ ! -f "$work/.pack-ready" ]]; then
@@ -126,7 +132,7 @@ step '5/5 Installing the verified local build'
 mkdir -p -- "$t/lib"
 for name in libunity.so libmain.so; do cp -- "$player/Variations/il2cpp/Release/Libs/arm64-v8a/$name" "$t/lib/$name"; done
 for name in libil2cpp.so libmonobdwgc-2.0.so libMonoPosixHelper.so libmono-native.so; do cp -- "$S/mono64/$name" "$t/lib/$name"; done
-(cd "$t/lib"; sha256sum -c "$S/engine-player.sha256")
+verify_manifest "$t/lib" "$S/engine-player.sha256"
 actual=$(stat -c %s -- "$t/HollowKnight.apk")
 printf 'hk-setup=1\nunity=6000.0.61f1\ngame_version=1.5.12620\napk_bytes=%s\n' "$actual" >"$t/.hk-ready"
 mv -T -- "$t" "$port/.arm64-prepared-v1"
