@@ -87,9 +87,17 @@ if [[ -n $controlfolder ]]; then
     fi ;;
   esac
   if declare -F get_controls >/dev/null; then get_controls; fi
-  if [[ -z ${SDL_GAMECONTROLLERCONFIG:-} && ${#sdl_controllerconfig} -le 100000 ]]; then
-    export SDL_GAMECONTROLLERCONFIG=${sdl_controllerconfig:-}
-  fi
+  pm_bound_controller_mappings() {
+    # Recent PortMaster dialogs pass the fallback value directly as an env
+    # argument. Keep mapping files as-is and bound both inline copies in bytes.
+    local LC_ALL=C inline_mapping=${SDL_GAMECONTROLLERCONFIG:-} fallback_mapping=${sdl_controllerconfig:-}
+    if (( ${#fallback_mapping} > 100000 )); then sdl_controllerconfig=''; fi
+    if (( ${#inline_mapping} > 100000 )); then unset SDL_GAMECONTROLLERCONFIG; fi
+    if [[ -z ${SDL_GAMECONTROLLERCONFIG:-} && -n ${sdl_controllerconfig:-} ]]; then
+      export SDL_GAMECONTROLLERCONFIG=$sdl_controllerconfig
+    fi
+  }
+  pm_bound_controller_mappings
 fi
 export SDL_GAMECONTROLLERCONFIG_FILE
 # Only the BananaOS supervisor, not an ordinary PortMaster launcher, provides
